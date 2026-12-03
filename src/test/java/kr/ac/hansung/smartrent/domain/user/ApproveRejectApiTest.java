@@ -249,4 +249,15 @@ class ApproveRejectApiTest {
 			.andExpect(status().isForbidden());
 		assertThat(user("pending@hansung.ac.kr").getApproval()).isEqualTo(Approval.PENDING);
 	}
+
+	@Test
+	void B1_29_4_없는_id나_학생이_아닌_계정을_승인_반려하면_404() throws Exception {
+		long adminId = user("admin@hansung.ac.kr").getId();
+		for (String target : new String[] {"999999", String.valueOf(adminId)}) {
+			admin("/api/v1/admin/students/" + target + "/approve", null).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.errorCode").value("NOT_FOUND"));
+			admin("/api/v1/admin/students/" + target + "/reject", "{\"reason\":\"사유\"}").andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.errorCode").value("NOT_FOUND"));
+		}
+	}
 }

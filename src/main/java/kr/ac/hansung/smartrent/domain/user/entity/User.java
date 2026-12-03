@@ -16,12 +16,17 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** 학생·관리자 계정 (DB 설계 3절 users) */
+/**
+ * 학생·관리자 계정 (DB 설계 3절 users).
+ * 바뀐 칸만 저장합니다(B1-29): 승인과 비밀번호 변경처럼 서로 다른 칸을 바꾸는 두 수정이 겹쳐도 서로를 덮어쓰지 않게.
+ */
 @Getter
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 @Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
