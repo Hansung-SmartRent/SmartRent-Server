@@ -64,9 +64,10 @@ public class ReservationService {
     if(s.start().toLocalDate().isAfter(periods.nextFriday())) fail(ErrorCode.OUT_OF_BOOKING_WINDOW);
     if(!model.isMultiDay() && !s.start().toLocalDate().equals(s.end().toLocalDate())) fail(ErrorCode.SAME_DAY_ONLY);
     if(model.isMultiDay()) periods.checkReturnDate(s.end().toLocalDate(),calendar);
-    if(!boundary(s.start(),model,calendar) || !boundary(s.end(),model,calendar)) fail(ErrorCode.SLOT_INVALID);
-    if(model.isMultiDay() && s.end().toLocalDate().isAfter(s.start().toLocalDate())
-     && !s.end().toLocalTime().equals(calendar.hours(s.end().toLocalDate()).close())) fail(ErrorCode.SLOT_INVALID);
+    boolean multiDayReturn=model.isMultiDay() && s.end().toLocalDate().isAfter(s.start().toLocalDate());
+    if(!boundary(s.start(),model,calendar) || (multiDayReturn
+     ? !s.end().toLocalTime().equals(calendar.hours(s.end().toLocalDate()).close())
+     : !boundary(s.end(),model,calendar))) fail(ErrorCode.SLOT_INVALID);
     periods.checkDeadline(s.end(),periods.generalDeadline(s.start().toLocalDate(),model.getMaxRentalDays(),calendar));
    }
    periods.checkMinutes(segments,model.getMaxRentalMinutes());

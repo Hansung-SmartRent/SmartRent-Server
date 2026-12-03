@@ -12,8 +12,68 @@ import kr.ac.hansung.smartrent.global.exception.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import kr.ac.hansung.smartrent.domain.operation.entity.*;
+import com.jayway.jsonpath.JsonPath;
 class ReservationApiTest extends RentalSupport {
  @Autowired NotificationRepository notifications;
+ void returnHours(String key, String date, String close) {
+  em.persist(OperatingHours.builder().modelId(model(key).getId()).date(LocalDate.parse(date))
+   .openTime(LocalTime.of(10,0)).closeTime(LocalTime.parse(close)).build());
+ }
+ String availability(String key,String date) throws Exception {
+  return mvc.perform(get("/api/v1/models/"+model(key).getId()+"/availability").param("date",date)
+   .header("Authorization",studentToken())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+ }
+ @Test void B2_21_01_next_friday_to_monday() throws Exception {
+  returnHours("15","2026-10-19","18:00");
+  String json=availability("15","2026-10-16");
+  assertThat((List<String>)JsonPath.read(json,"$.data.multiDayReturns[?(@.date == '2026-10-19')].returnDue"))
+   .containsExactly("2026-10-19T18:00:00+09:00");
+ }
+ @Test void B2_21_02_changed_closing_time() throws Exception {
+  returnHours("15","2026-10-19","16:30");
+  String json=availability("15","2026-10-16");
+  assertThat((List<String>)JsonPath.read(json,"$.data.multiDayReturns[?(@.date == '2026-10-19')].returnDue"))
+   .containsExactly("2026-10-19T16:30:00+09:00");
+ }
+ @Test void B2_21_03_reserve_return_due_from_availability() throws Exception {
+  returnHours("15","2026-10-19","16:30");
+  String json=availability("15","2026-10-16");
+  String start=JsonPath.read(json,"$.data.slots[0].start");
+  List<String> due=JsonPath.read(json,"$.data.multiDayReturns[?(@.date == '2026-10-19')].returnDue");
+  String body="{\"modelId\":"+model("15").getId()+",\"segments\":[{\"start\":\""+start+"\",\"end\":\""+due.getFirst()+"\"}]}";
+  mvc.perform(post("/api/v1/reservations").header("Authorization",studentToken()).contentType(MediaType.APPLICATION_JSON).content(body))
+   .andExpect(status().isCreated()).andExpect(jsonPath("$.data.rentals[0].endAt").value(due.getFirst()));
+ }
+ @Test void B2_21_04_non_closing_end_rejected() throws Exception {
+  returnHours("15","2026-10-19","16:30");
+  for(String end:List.of("16:00:00","18:00:00"))
+   error(request("15",segment("2026-10-16T10:00:00","2026-10-19T"+end)),"SLOT_INVALID");
+ }
+ @Test void B2_21_05_no_maximum_days_ends_next_friday() throws Exception {
+  String json=availability("demo-lg","2026-10-07");
+  List<String> dates=JsonPath.read(json,"$.data.multiDayReturnDates");
+  List<String> returnDates=JsonPath.read(json,"$.data.multiDayReturns[*].date");
+  List<String> dues=JsonPath.read(json,"$.data.multiDayReturns[*].returnDue");
+  assertThat(returnDates).containsExactlyElementsOf(dates).last().isEqualTo("2026-10-16");
+  for(int i=0;i<dates.size();i++)
+   assertThat(OffsetDateTime.parse(dues.get(i))).isEqualTo(LocalDate.parse(dates.get(i)).atTime(model("demo-lg").getCloseTime()).atOffset(ZoneOffset.ofHours(9)));
+ }
+ @Test void B2_21_06_closed_days_excluded() throws Exception {
+  em.persist(Holiday.builder().date(LocalDate.of(2026,10,13)).name("임시 휴무").source(HolidaySource.ADMIN).build());
+  String json=availability("demo-lg","2026-10-07");
+  List<String> dates=JsonPath.read(json,"$.data.multiDayReturns[*].date");
+  assertThat(dates).doesNotContain("2026-10-09","2026-10-10","2026-10-11","2026-10-13");
+ }
+ @Test void B2_21_07_other_models_empty_returns() throws Exception {
+  for(String key:List.of("17","30")) {
+   String json=availability(key,"2026-10-07");
+   assertThat((List<?>)JsonPath.read(json,"$.data.multiDayReturns")).isEmpty();
+  }
+ }
+ @Test void B2_21_08_same_day_non_boundary_rejected() throws Exception {
+  error(request("17",segment("2026-10-07T10:00:00","2026-10-07T10:15:00")),"SLOT_INVALID");
+ }
  @BeforeEach void clean() { clearRentals(); }
  String segment(String start,String end) { return "{\"start\":\""+start+"+09:00\",\"end\":\""+end+"+09:00\"}"; }
  String request(String key,String... segments) {

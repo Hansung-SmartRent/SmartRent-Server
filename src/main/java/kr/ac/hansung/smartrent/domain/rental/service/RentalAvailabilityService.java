@@ -14,6 +14,7 @@ import kr.ac.hansung.smartrent.domain.rental.calculation.RentalPeriodCalculator;
 import kr.ac.hansung.smartrent.domain.rental.calculation.RentalSlotCalculator;
 import kr.ac.hansung.smartrent.domain.rental.dto.AvailabilityResponse;
 import kr.ac.hansung.smartrent.domain.rental.dto.AvailabilityResponse.LongTerm;
+import kr.ac.hansung.smartrent.domain.rental.dto.AvailabilityResponse.MultiDayReturn;
 import kr.ac.hansung.smartrent.domain.rental.dto.AvailabilityResponse.Slot;
 import kr.ac.hansung.smartrent.global.exception.BusinessException;
 import kr.ac.hansung.smartrent.global.exception.ErrorCode;
@@ -44,7 +45,7 @@ public class RentalAvailabilityService {
 			.orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 		var calendar = calendars.read(model);
 		if (calendar.isClosed(date)) {
-			return new AvailabilityResponse(date, true, calendar.closedReason(date), List.of(), null, List.of());
+			return new AvailabilityResponse(date, true, calendar.closedReason(date), List.of(), null, List.of(), List.of());
 		}
 		var now = LocalDateTime.now(clock);
 		var today = now.toLocalDate();
@@ -52,10 +53,10 @@ public class RentalAvailabilityService {
 			var selectable = !date.isBefore(today) && !date.isAfter(today.plusYears(1))
 				&& now.isBefore(date.atTime(calendar.hours(date).close()));
 			return new AvailabilityResponse(date, false, null, List.of(), selectable
-				? new LongTerm(date, offset(periods.longTermDeadline(date, calendar))) : null, List.of());
+				? new LongTerm(date, offset(periods.longTermDeadline(date, calendar))) : null, List.of(), List.of());
 		}
 		if (date.isBefore(today) || date.isAfter(periods.nextFriday())) {
-			return new AvailabilityResponse(date, false, null, List.of(), null, List.of());
+			return new AvailabilityResponse(date, false, null, List.of(), null, List.of(), List.of());
 		}
 		var deadline = periods.generalDeadline(date, model.getMaxRentalDays(), calendar);
 		var availableSlots = slots.slots(date, model.getIntervalMinutes(), calendar).stream()
@@ -67,7 +68,8 @@ public class RentalAvailabilityService {
 			? date.plusDays(1).datesUntil(deadline.toLocalDate().plusDays(1))
 				.filter(d -> !calendar.isClosed(d)).toList()
 			: List.<LocalDate>of();
-		return new AvailabilityResponse(date, false, null, availableSlots, null, returnDates);
+		var returns = returnDates.stream().map(d -> new MultiDayReturn(d, offset(d.atTime(calendar.hours(d).close())))).toList();
+		return new AvailabilityResponse(date, false, null, availableSlots, null, returnDates, returns);
 	}
 
 	private static OffsetDateTime offset(LocalDateTime time) {
