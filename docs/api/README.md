@@ -311,12 +311,12 @@
 |---|---|---|---|
 | 관리자 홈 | 숫자와 우선 처리, 알림 종(안 읽은 알림) | `GET /admin/summary`, `GET /notifications` | B2-15, B2-13 |
 | 대여 현황 | 목록·필터, 관리자 예약 취소 | `GET /admin/rentals`, `POST /admin/rentals/{id}/cancel` | B2-15, B2-05 |
-| 수령·반납 처리 | 수령할 예약 찾기, 기기 코드 찍고 수령 | `GET /admin/pickups/lookup`, `GET /units/by-code/{code}`, `POST /admin/rentals/{id}/pickup` | B2-06, B1-11 |
+| 수령·반납 처리 | 대여 정보 보기, 수령할 예약 찾기, 기기 코드 찍고 수령 | `GET /rentals/{id}`, `GET /admin/pickups/lookup`, `GET /units/by-code/{code}`, `POST /admin/rentals/{id}/pickup` | B2-04, B2-06, B1-11 |
 | 수령·반납 처리 / 기기 코드로 반납 | 반납할 대여 찾기, 상태 고르고 반납 | `GET /admin/returns/lookup`, `POST /admin/rentals/{id}/return` | B2-08 |
 | 현장 대여 | 학번으로 학생 찾기, 기기 찍기, 반납 기한 선택지, 빌려주기 | `GET /admin/students`, `GET /units/by-code/{code}`, `GET /admin/walk-ins/options`, `POST /admin/walk-ins` | B1-14, B1-11, B2-07 |
 | 미수령 정정 | 노쇼를 대여 중으로 | `POST /admin/rentals/{id}/correct-no-show` | B2-11 |
 | 반납 시간 정정 | 실제 반납 시각 입력 | `POST /admin/rentals/{id}/correct-return` | B2-11 |
-| 대여 상세(관리자) | 상세, 반납 후 파손 발견 | `GET /rentals/{id}`, `POST /admin/rentals/{id}/damage-discovered` | B2-04, B2-11 |
+| 대여 상세(관리자) | 상세(신청 학생 이름·학번 포함), 관리자 예약 취소, 반납 후 파손 발견 | `GET /rentals/{id}`, `POST /admin/rentals/{id}/cancel`, `POST /admin/rentals/{id}/damage-discovered` | B2-04, B2-19, B2-05, B2-11 |
 | 학생 목록 | 상태별 목록, 검색 | `GET /admin/students` | B1-14 |
 | 학생 상세 | 학생증 심사(승인·반려), 이름·학번 수정, 경고 취소 | `GET /admin/students/{id}`, `POST /admin/students/{id}/approve`, `POST /admin/students/{id}/reject`, `PATCH /admin/students/{id}`, `POST /admin/warnings/{id}/revoke` | B1-14, B1-15, B1-16, B2-12 |
 | 기자재 관리 | 모델 목록·검색 | `GET /models` | B1-10 |
