@@ -176,7 +176,7 @@
 
 ## 2. 전체 API 목록과 담당
 
-담당 나눔은 옛 README의 역할표를 따릅니다. 운영 시간·휴무 API는 백엔드 1이 만들고, 그 변경으로 걸리는 예약 정리는 백엔드 2가 만든 서비스를 호출합니다(연결과 확인 책임은 이슈 [B2-16](../issues/B2-16.md)). 이슈 번호는 [작업 목록](../issues/README.md)입니다.
+담당 나눔은 옛 README의 역할표를 따릅니다. 운영 시간·휴무 API는 백엔드 1이 만들고, 그 변경으로 걸리는 예약 정리는 백엔드 2가 만든 서비스를 호출합니다(연결과 확인 책임은 이슈 [B2-16](../issues/B2-16.md)). 이슈 번호는 [작업 목록](../issues/README.md)입니다. 권한의 "로그인한 사용자"는 학생과 관리자입니다. 직원(`STAFF`)은 1-5절에 적은 주소만 부를 수 있고 나머지는 `403 FORBIDDEN`입니다.
 
 | 묶음 | 방법 | 주소 | 하는 일 | 권한 | 담당 | 이슈 |
 |---|---|---|---|---|---|---|
@@ -202,7 +202,7 @@
 | 기자재 | GET | `/models` | 기자재 목록·검색 | 로그인한 사용자 | 백엔드 1 | B1-10 |
 | 기자재 | GET | `/models/{id}` | 기자재 상세 | 로그인한 사용자 | 백엔드 1 | B1-10 |
 | 기자재 | GET | `/units/by-code/{code}` | 코드로 기자재 찾기 | 로그인한 사용자 | 백엔드 1 | B1-11 |
-| 기자재 | POST | `/models/recognition` | 사진으로 비슷한 기자재 찾기 | 로그인한 사용자 | 백엔드 1 | B1-26 |
+| 기자재 | POST | `/models/recognition` | 사진으로 비슷한 기자재 찾기 | 학생·관리자 | 백엔드 1 | B1-26 |
 | 기자재 | GET | `/models/{id}/availability` | 예약 가능한 칸 | 로그인한 사용자 | 백엔드 2 | B2-02 |
 | 대여 | POST | `/reservations` | 예약하기 | 학생 | 백엔드 2 | B2-03 |
 | 대여 | GET | `/rentals/me` | 내 대여 목록 | 학생 | 백엔드 2 | B2-04 |
@@ -282,7 +282,7 @@
 | 관리자 권한 요청(승인 대기·거절) | 상태·거절 사유 보기, 다시 요청하기, 승인되면 토큰 새로 받기, 로그아웃 | `GET /users/me`, `POST /users/me/staff-request`, `POST /auth/token/refresh`, `POST /auth/logout` | B1-27, B1-04 |
 | 회원가입·학생증 다시 제출 | 학생증 사진 고르기 → 카드 틀에 맞춰 자르기(앱) → 이름·학번·자른 사진 제출 | `POST /users/me/student-id` | B1-07 |
 | 비밀번호 찾기 | 인증번호, 새 비밀번호 | `POST /auth/email-codes`, `POST /auth/password/reset` | B1-05 |
-| 홈 | 내 상태·반려 사유, 대여 중·예약 달력, 공지, 휴무일 | `GET /users/me`, `GET /rentals/me`, `GET /notices`, `GET /holidays` | B1-06, B2-04, B1-22, B1-19 |
+| 홈 | 내 상태·반려 사유, 대여 중·예약 달력, 공지, 휴무일, 알림 종(안 읽은 알림) | `GET /users/me`, `GET /rentals/me`, `GET /notices`, `GET /holidays`, `GET /notifications` | B1-06, B2-04, B1-22, B1-19, B2-13 |
 | 기자재 목록 | 카테고리·이름 검색, 지금 대여 가능 | `GET /models` | B1-10 |
 | 기자재 목록 | 최근 검색어 5개 | API 없음: 휴대폰에 저장하고 서버에 보내지 않음(팀 정리 문서) | — |
 | 기자재 상세 | 상세 정보 | `GET /models/{id}` | B1-10 |
@@ -292,7 +292,7 @@
 | 대여 상세 | 상세, 예약 취소 | `GET /rentals/{id}`, `POST /rentals/{id}/cancel` | B2-04, B2-05 |
 | 대여 상세 | 연장 선택지, 연장 | `GET /rentals/{id}/extension-options`, `POST /rentals/{id}/extend` | B2-09 |
 | 대여 상세 | 기기 이상 신고 | `POST /rentals/{id}/damage-report` | B1-13 |
-| 스캔 | QR·바코드로 찾기 | `GET /units/by-code/{code}` | B1-11 |
+| 스캔 | QR·바코드로 찾기, 이름으로 찾기 | `GET /units/by-code/{code}`, `GET /models` | B1-11, B1-10 |
 | 사진 인식 결과 | 사진과 비슷한 기자재 목록, 고른 모델 상세 열기 | `POST /models/recognition` → `GET /models/{id}` | B1-26, B1-10 |
 | 기자재 찾기 도우미 | AI 추천 | `POST /recommendations` | B1-21 |
 | 마이페이지 | 내 정보, 로그아웃, 탈퇴 | `GET /users/me`, `POST /auth/logout`, `DELETE /users/me` | B1-06, B1-04, B1-09 |
@@ -308,14 +308,14 @@
 
 | 화면 | 기능 | API | 이슈 |
 |---|---|---|---|
-| 관리자 홈 | 숫자와 우선 처리 | `GET /admin/summary` | B2-15 |
+| 관리자 홈 | 숫자와 우선 처리, 알림 종(안 읽은 알림) | `GET /admin/summary`, `GET /notifications` | B2-15, B2-13 |
 | 대여 현황 | 목록·필터, 관리자 예약 취소 | `GET /admin/rentals`, `POST /admin/rentals/{id}/cancel` | B2-15, B2-05 |
 | 수령·반납 처리 | 수령할 예약 찾기, 기기 코드 찍고 수령 | `GET /admin/pickups/lookup`, `GET /units/by-code/{code}`, `POST /admin/rentals/{id}/pickup` | B2-06, B1-11 |
 | 수령·반납 처리 / 기기 코드로 반납 | 반납할 대여 찾기, 상태 고르고 반납 | `GET /admin/returns/lookup`, `POST /admin/rentals/{id}/return` | B2-08 |
 | 현장 대여 | 학번으로 학생 찾기, 기기 찍기, 반납 기한 선택지, 빌려주기 | `GET /admin/students`, `GET /units/by-code/{code}`, `GET /admin/walk-ins/options`, `POST /admin/walk-ins` | B1-14, B1-11, B2-07 |
 | 미수령 정정 | 노쇼를 대여 중으로 | `POST /admin/rentals/{id}/correct-no-show` | B2-11 |
 | 반납 시간 정정 | 실제 반납 시각 입력 | `POST /admin/rentals/{id}/correct-return` | B2-11 |
-| 대여 상세(관리자) | 반납 후 파손 발견 | `POST /admin/rentals/{id}/damage-discovered` | B2-11 |
+| 대여 상세(관리자) | 상세, 반납 후 파손 발견 | `GET /rentals/{id}`, `POST /admin/rentals/{id}/damage-discovered` | B2-04, B2-11 |
 | 학생 목록 | 상태별 목록, 검색 | `GET /admin/students` | B1-14 |
 | 학생 상세 | 학생증 심사(승인·반려), 이름·학번 수정, 경고 취소 | `GET /admin/students/{id}`, `POST /admin/students/{id}/approve`, `POST /admin/students/{id}/reject`, `PATCH /admin/students/{id}`, `POST /admin/warnings/{id}/revoke` | B1-14, B1-15, B1-16, B2-12 |
 | 기자재 관리 | 모델 목록·검색 | `GET /models` | B1-10 |
