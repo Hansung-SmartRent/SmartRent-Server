@@ -1410,6 +1410,19 @@ paths:
                     message: 로그인이 필요합니다.
                     data: null
                     errorCode: UNAUTHORIZED
+        '403':
+          description: 'FORBIDDEN: 직원(STAFF) 토큰. 학생과 관리자만 부를 수 있음'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: 권한이 없습니다.
+                    data: null
+                    errorCode: FORBIDDEN
         '404':
           description: 'NOT_FOUND: 사진과 비슷한 운영 중인 모델이 없음'
           content:
@@ -3675,6 +3688,19 @@ paths:
                     message: 권한이 없습니다.
                     data: null
                     errorCode: FORBIDDEN
+        '404':
+          description: 'NOT_FOUND: 없는 id, 학생이 아님'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    message: 대상을 찾을 수 없습니다.
+                    data: null
+                    errorCode: NOT_FOUND
         '409':
           description: 'APPROVAL_NOT_PENDING: 이미 승인·반려한 학생을 다시 처리'
           content:
@@ -3766,6 +3792,19 @@ paths:
                     message: 권한이 없습니다.
                     data: null
                     errorCode: FORBIDDEN
+        '404':
+          description: 'NOT_FOUND: 없는 id, 학생이 아님'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    message: 대상을 찾을 수 없습니다.
+                    data: null
+                    errorCode: NOT_FOUND
         '409':
           description: 'APPROVAL_NOT_PENDING: 이미 승인·반려한 학생을 다시 처리'
           content:

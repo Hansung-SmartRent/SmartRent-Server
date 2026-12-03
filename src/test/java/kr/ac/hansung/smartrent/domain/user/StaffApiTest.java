@@ -278,6 +278,8 @@ class StaffApiTest {
 		assertThat(staffRequestAlerts("다시요청직원")).isEqualTo(adminIds().size() * 2L);
 		approve(staff.id()).andExpect(status().isOk());
 		approve(staff.id()).andExpect(status().isConflict()).andExpect(jsonPath("$.errorCode").value("APPROVAL_NOT_PENDING"));
+		// B1-29 2행: 이미 승인된 직원을 거절해도 409
+		reject(staff.id(), "사유").andExpect(status().isConflict()).andExpect(jsonPath("$.errorCode").value("APPROVAL_NOT_PENDING"));
 	}
 
 	@Test
@@ -304,6 +306,9 @@ class StaffApiTest {
 		json(post("/api/v1/reservations").header("Authorization", b), "{}").andExpect(status().isForbidden());
 		mvc.perform(get("/api/v1/admin/students").header("Authorization", b)).andExpect(status().isForbidden());
 		mvc.perform(get("/api/v1/notices").header("Authorization", b)).andExpect(status().isForbidden());
+		// B1-29 3행: 사진 찾기는 학생·관리자만
+		mvc.perform(post("/api/v1/models/recognition").header("Authorization", b)).andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.errorCode").value("FORBIDDEN"));
 
 		mvc.perform(get("/api/v1/users/me").header("Authorization", b)).andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.role").value("STAFF"));
