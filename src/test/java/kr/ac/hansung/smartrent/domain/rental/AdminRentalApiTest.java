@@ -35,10 +35,12 @@ class AdminRentalApiTest extends RentalSupport {
   mvc.perform(get("/api/v1/admin/summary").header("Authorization",adminToken())).andExpect(status().isOk())
    .andExpect(jsonPath("$.data.priorities[?(@.type == 'PURCHASE_REQUEST' && @.targetId == " + p.getId() + ")]").isEmpty());
  }
- @Test void B2_18_05_rejected_staff_and_approved_student_excluded() throws Exception {
+ @Test void B2_18_05_B2_20_01_rejected_staff_and_approved_student_excluded() throws Exception {
   var u=staff("staff05@hansung.ac.kr",Approval.REJECTED,0);
+  org.assertj.core.api.Assertions.assertThat(users.findById(student()).orElseThrow().getApproval()).isEqualTo(Approval.APPROVED);
   mvc.perform(get("/api/v1/admin/summary").header("Authorization",adminToken())).andExpect(status().isOk())
-   .andExpect(jsonPath("$.data.priorities[?(@.type == 'STAFF_PENDING' && (@.targetId == " + u.getId() + " || @.targetId == " + student() + "))]").isEmpty());
+   .andExpect(jsonPath("$.data.priorities[?(@.type == 'STAFF_PENDING' && (@.targetId == " + u.getId() + " || @.targetId == " + student() + "))]").isEmpty())
+   .andExpect(jsonPath("$.data.priorities[?(@.type == 'STUDENT_PENDING' && @.targetId == " + student() + ")]").isEmpty());
  }
  @Test void B2_18_06_student_forbidden() throws Exception {
   mvc.perform(get("/api/v1/admin/summary").header("Authorization",studentToken())).andExpect(status().isForbidden())
