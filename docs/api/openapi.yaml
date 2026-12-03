@@ -7122,6 +7122,20 @@ components:
             format: date
             description: 2일 이상 대여 모델에서 고를 수 있는 반납일. 다음 주 금요일까지(maxRentalDays가 있으면 시작일 + 그 일수까지), 쉬는 날 제외
             example: '2026-10-09'
+        multiDayReturns:
+          type: array
+          description: 2일 이상 대여의 반납 가능 날짜와 해당 날짜의 운영 종료 시각
+          items:
+            type: object
+            required: [date, returnDue]
+            properties:
+              date:
+                type: string
+                format: date
+              returnDue:
+                type: string
+                format: date-time
+                example: '2026-10-12T16:30:00+09:00'
     Segment:
       type: object
       properties:
@@ -7137,7 +7151,7 @@ components:
       - start
       - end
     ReservationRequest:
-      description: 일반·2일 이상은 modelId와 segments, 장기는 modelId와 pickupDate만 전송한다. 서버가 모델의 rentalType과 요청 형식을 대조하며 불일치·혼합은 VALIDATION_ERROR. 장기 종료 시각은 서버 계산(기획안 4장).
+      description: 일반·2일 이상은 modelId와 segments, 장기는 modelId와 pickupDate만 전송한다. 2일 이상 예약에서 반납일이 시작일보다 뒤이면 end에 multiDayReturns의 returnDue를 그대로 보낸다. 서버가 모델의 rentalType과 요청 형식을 대조하며 불일치·혼합은 VALIDATION_ERROR. 장기 종료 시각은 서버 계산(기획안 4장).
       oneOf:
       - type: object
         additionalProperties: false
