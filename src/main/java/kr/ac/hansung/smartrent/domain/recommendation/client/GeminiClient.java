@@ -1,5 +1,6 @@
 package kr.ac.hansung.smartrent.domain.recommendation.client;
 
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
@@ -36,8 +37,20 @@ public class GeminiClient implements AiClient {
 
 	@Override
 	public String generate(String prompt) {
+		return send(List.of(Map.of("text", prompt)));
+	}
+
+	/** 사진은 base64로 요청 본문에 넣어 보냄(inline_data). 사진과 지시문 순서 */
+	@Override
+	public String generate(String prompt, byte[] image, String mimeType) {
+		return send(List.of(
+			Map.of("inline_data", Map.of("mime_type", mimeType, "data", Base64.getEncoder().encodeToString(image))),
+			Map.of("text", prompt)));
+	}
+
+	private String send(List<? extends Map<String, ?>> parts) {
 		Map<String, Object> body = Map.of(
-			"contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
+			"contents", List.of(Map.of("parts", parts)),
 			"generationConfig", Map.of("responseMimeType", "application/json"));
 		try {
 			String raw = restClient.post()

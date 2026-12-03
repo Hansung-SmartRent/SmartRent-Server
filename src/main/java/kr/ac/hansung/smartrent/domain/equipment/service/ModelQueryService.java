@@ -6,7 +6,11 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import kr.ac.hansung.smartrent.domain.equipment.dto.AdminModelDetailResponse;
@@ -64,11 +68,11 @@ public class ModelQueryService {
 		return ModelSummaryResponse.of(m, thumbnail(m), normalUnits(m), availableNow(m, calendarReader.read(m)));
 	}
 
-	/** 사진 인식 결과(모델명)로 모델 하나 찾기(B1-12). 대소문자·공백 무시, 운영 종료 모델 제외, 없으면 404 */
-	public ModelSummaryResponse recognize(String modelName) {
-		return modelRepository.findByNameKeyAndArchivedFalse(EquipmentModel.nameKeyOf(modelName.trim()))
-			.map(this::summary)
-			.orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+	/** 사진 인식(B1-26): 받은 id 순서대로 운영 중인 모델만, 겹치지 않게, 최대 limit개 */
+	public List<ModelSummaryResponse> activeSummariesInOrder(List<Long> ids, int limit) {
+		Map<Long, EquipmentModel> active = modelRepository.findAllByArchivedFalseOrderByIdAsc().stream()
+			.collect(Collectors.toMap(EquipmentModel::getId, Function.identity()));
+		return ids.stream().distinct().map(active::get).filter(Objects::nonNull).limit(limit).map(this::summary).toList();
 	}
 
 	/** 운영 종료 모델은 학생에게 보이지 않으므로 없는 것과 같이 404 */

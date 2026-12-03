@@ -149,9 +149,9 @@
 | `UNIT_DELETE_BLOCKED` | 409 | 대여 중인 기기는 삭제할 수 없습니다. | 기획안 2장 |
 | `UNIT_CODE_DUPLICATE` | 409 | 이미 쓰는 기기 코드입니다. |  |
 | `MODEL_ARCHIVE_BLOCKED` | 409 | 대여 중인 기기가 있어 운영을 종료할 수 없습니다. | 대여 중(RENTING) 기록이 있는 모델의 운영 종료(기획안 2장) |
-| `MODEL_NAME_DUPLICATE` | 409 | 같은 이름의 모델이 이미 있습니다. | 운영 중인 모델끼리 이름이 같음(대소문자·공백 무시). 사진 인식이 모델 하나를 찾게 하기 위함(DB 설계 3절) |
+| `MODEL_NAME_DUPLICATE` | 409 | 같은 이름의 모델이 이미 있습니다. | 운영 중인 모델끼리 이름이 같음(대소문자·공백 무시). 같은 이름의 모델이 둘 생기지 않게 하기 위함(DB 설계 3절) |
 | `WARNING_NOT_ACTIVE` | 409 | 유효한 경고를 찾을 수 없습니다. | 이미 취소된 경고 |
-| `AI_UNAVAILABLE` | 503 | AI 추천을 잠시 사용할 수 없습니다. | Gemini API 실패·시간 초과(docs/외부연결.md) |
+| `AI_UNAVAILABLE` | 503 | AI 추천을 잠시 사용할 수 없습니다. | Gemini API 실패·시간 초과(docs/외부연결.md). 사진으로 찾기는 AI가 꺼져 있을 때도 |
 | `FILE_INVALID` | 400 | jpg 또는 png 사진을 올려 주세요. | 형식·크기 |
 | `MAIL_UNAVAILABLE` | 503 | 메일을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요. | SMTP 실패(docs/외부연결.md). 보낸 인증번호는 무효 |
 | `STORAGE_UNAVAILABLE` | 503 | 사진을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요. | S3 실패(docs/외부연결.md) |
@@ -201,7 +201,7 @@
 | 기자재 | GET | `/models` | 기자재 목록·검색 | 로그인한 사용자 | 백엔드 1 | B1-10 |
 | 기자재 | GET | `/models/{id}` | 기자재 상세 | 로그인한 사용자 | 백엔드 1 | B1-10 |
 | 기자재 | GET | `/units/by-code/{code}` | 코드로 기자재 찾기 | 로그인한 사용자 | 백엔드 1 | B1-11 |
-| 기자재 | POST | `/models/recognition` | 사진 인식 결과로 찾기 | 로그인한 사용자 | 백엔드 1 | B1-12 |
+| 기자재 | POST | `/models/recognition` | 사진으로 비슷한 기자재 찾기 | 로그인한 사용자 | 백엔드 1 | B1-26 |
 | 기자재 | GET | `/models/{id}/availability` | 예약 가능한 칸 | 로그인한 사용자 | 백엔드 2 | B2-02 |
 | 대여 | POST | `/reservations` | 예약하기 | 학생 | 백엔드 2 | B2-03 |
 | 대여 | GET | `/rentals/me` | 내 대여 목록 | 학생 | 백엔드 2 | B2-04 |
@@ -292,7 +292,7 @@
 | 대여 상세 | 연장 선택지, 연장 | `GET /rentals/{id}/extension-options`, `POST /rentals/{id}/extend` | B2-09 |
 | 대여 상세 | 기기 이상 신고 | `POST /rentals/{id}/damage-report` | B1-13 |
 | 스캔 | QR·바코드로 찾기 | `GET /units/by-code/{code}` | B1-11 |
-| 사진 인식 결과 | 인식한 모델명으로 모델 상세 열기 | `POST /models/recognition` → `GET /models/{id}` | B1-12, B1-10 |
+| 사진 인식 결과 | 사진과 비슷한 기자재 목록, 고른 모델 상세 열기 | `POST /models/recognition` → `GET /models/{id}` | B1-26, B1-10 |
 | 기자재 찾기 도우미 | AI 추천 | `POST /recommendations` | B1-21 |
 | 마이페이지 | 내 정보, 로그아웃, 탈퇴 | `GET /users/me`, `POST /auth/logout`, `DELETE /users/me` | B1-06, B1-04, B1-09 |
 | 프로필 | 프로필 사진 바꾸기·지우기 | `PUT /users/me/profile-image`, `DELETE /users/me/profile-image` | B1-08 |
@@ -352,7 +352,7 @@
 
 - 목록의 `availableNow`는 "지금부터 다음 칸 끝까지 빌릴 수 있는 대수"입니다(확정). 쉬는 날이나 운영 시간 밖이면 0.
 - 학생용 상세에는 개별 기기 목록을 넣지 않습니다(앱과 같음). 관리자용 상세에만 넣습니다.
-- 사진 인식 API는 휴대폰이 인식한 **모델명**을 받아 모델 **하나**를 돌려줍니다. 대소문자와 공백을 무시하고 이름이 같으면 일치, 운영 종료 모델은 제외. 운영 중인 모델끼리는 이 기준으로 이름이 같을 수 없게 모델 추가·수정에서 막으므로(`MODEL_NAME_DUPLICATE`, [DB 설계 3절 equipment_models](../db/README.md#equipment_models-확정-기획안-234장)) 결과는 하나 이하입니다. 없으면 `404 NOT_FOUND`이고 앱은 "찾지 못했습니다" 안내를 띄웁니다. 앱은 받은 모델 id로 상세 화면을 엽니다. 기기 한 대마다 상세를 두지 않습니다(기획안 10장).
+- 사진 인식 API는 사진 한 장(`multipart/form-data`의 `image`)을 받아 Gemini API로 운영 중인 모델 중 사진과 가장 비슷한 모델을 고르게 하고, 비슷한 순서로 최대 5개를 `{ items }`(모델 요약)로 돌려줍니다. AI가 고른 id 중 운영 중인 모델만 겹치지 않게 남기며, 남는 게 없으면 `404 NOT_FOUND`이고 앱은 "찾지 못했어요" 안내와 QR·바코드로 찾기 버튼을 띄웁니다. AI 실패·꺼짐은 `503 AI_UNAVAILABLE`. 사진은 저장하지 않고 계정 정보는 AI에 보내지 않습니다. 앱은 학생이 고른 모델 id로 상세 화면을 엽니다. 기기 한 대마다 상세를 두지 않습니다(기획안 10장, [B1-26](../issues/B1-26.md)).
 
 - 기자재 검색은 이름·분류·제조사·활용 목적을 대상으로 하고 목록은 페이지 없이 반환합니다. 목록·상세에 출처를 포함합니다. 대여 상세는 신고 내용·반납 판정·반납 후 파손 시각, 경고 목록은 취소 사유를 포함합니다. 값이 생기기 전에는 null입니다. 정확한 칸 이름은 openapi.yaml 기준입니다.
 
