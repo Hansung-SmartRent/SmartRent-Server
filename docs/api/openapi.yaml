@@ -7146,6 +7146,18 @@ components:
     Rental:
       type: object
       properties:
+        student:
+          type: object
+          nullable: true
+          description: 대여 상세에서 관리자에게만 제공하며 그 외에는 null
+          properties:
+            id:
+              type: integer
+              format: int64
+            name:
+              type: string
+            studentNumber:
+              type: string
         id:
           type: integer
           format: int64
@@ -7705,6 +7717,9 @@ components:
                 - DAMAGE_REPORT
                 - STUDENT_PENDING
                 - INQUIRY
+                - STAFF_PENDING
+                - PURCHASE_REQUEST
+                description: 'STAFF_PENDING은 관리자 관리 화면, PURCHASE_REQUEST는 구매 요청 답변 화면으로 이동한다.'
                 example: LATE
               title:
                 type: string

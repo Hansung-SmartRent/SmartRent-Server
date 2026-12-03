@@ -50,6 +50,11 @@ public class AdminRentalService {
    priorities.add(new Priority("STUDENT_PENDING","가입 승인 대기",u.getName(),u.getId()));
   for(var row:em.createQuery("select i.id,i.title from Inquiry i where i.response is null order by i.createdAt,i.id",Object[].class).setMaxResults(20).getResultList())
    priorities.add(new Priority("INQUIRY","문의 답변 대기",(String)row[1],(Long)row[0]));
+  for(var u:em.createQuery("select u from User u where u.role=:role and u.approval=:approval order by u.staffRequestedAt,u.id",User.class)
+   .setParameter("role",Role.STAFF).setParameter("approval",Approval.PENDING).setMaxResults(20).getResultList())
+   priorities.add(new Priority("STAFF_PENDING","관리자 권한 요청",u.getName()+"("+u.getDepartment()+")",u.getId()));
+  for(var row:em.createQuery("select p.id,p.title from PurchaseRequest p where p.response is null order by p.createdAt,p.id",Object[].class).setMaxResults(20).getResultList())
+   priorities.add(new Priority("PURCHASE_REQUEST","구매 요청 답변 대기",(String)row[1],(Long)row[0]));
   return new Summary(pending,pickups,renting,List.copyOf(priorities));
  }
 }
