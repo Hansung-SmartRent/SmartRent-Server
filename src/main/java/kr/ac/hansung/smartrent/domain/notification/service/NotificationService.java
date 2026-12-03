@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 @Slf4j @Service @RequiredArgsConstructor
 @Transactional
-public class NotificationService implements OperationsAlert, AccountAlert, NoticeAlert, BoardAlert, PushTokenRemover {
+public class NotificationService implements OperationsAlert, AccountAlert, StaffAlert, NoticeAlert, BoardAlert, PushTokenRemover {
  private final NotificationRepository notifications;
  private final PushTokenRepository tokens;
  private final UserRepository users;
@@ -33,6 +33,8 @@ public class NotificationService implements OperationsAlert, AccountAlert, Notic
  public void send(String title,String body) { toAdmins(NotificationKind.OPERATIONS,title,body,null,null); }
  public void toAdmins(String title,String body,Long id) { toAdmins(NotificationKind.ACCOUNT,title,body,RelatedType.USER,id); }
  public void toStudent(Long id,String title,String body) { notify(id,NotificationKind.ACCOUNT,title,body,RelatedType.USER,id); }
+ public void staffRequested(String title,String body) { toAdmins(NotificationKind.ACCOUNT,title,body,null,null); }
+ public void toStaff(Long id,String title,String body) { notify(id,NotificationKind.ACCOUNT,title,body,null,null); }
  public void toStudents(Long id,String title,String body) {
   users.findAllByRole(Role.STUDENT).forEach(u->notify(u.getId(),NotificationKind.NOTICE,title,body,RelatedType.NOTICE,id));
  }

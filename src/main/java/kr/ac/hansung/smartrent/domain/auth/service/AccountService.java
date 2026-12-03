@@ -6,14 +6,17 @@ import kr.ac.hansung.smartrent.domain.auth.dto.EmailCodeRequest;
 import kr.ac.hansung.smartrent.domain.auth.dto.EmailCodeSentResponse;
 import kr.ac.hansung.smartrent.domain.auth.dto.PasswordResetRequest;
 import kr.ac.hansung.smartrent.domain.auth.dto.SignupRequest;
+import kr.ac.hansung.smartrent.domain.auth.dto.StaffSignupRequest;
 import kr.ac.hansung.smartrent.domain.auth.entity.VerificationPurpose;
 import kr.ac.hansung.smartrent.domain.auth.repository.RefreshTokenRepository;
 import kr.ac.hansung.smartrent.domain.user.entity.Approval;
 import kr.ac.hansung.smartrent.domain.user.entity.Role;
 import kr.ac.hansung.smartrent.domain.user.entity.User;
 import kr.ac.hansung.smartrent.domain.user.repository.UserRepository;
+import kr.ac.hansung.smartrent.domain.user.service.StaffService;
 import kr.ac.hansung.smartrent.global.exception.BusinessException;
 import kr.ac.hansung.smartrent.global.exception.ErrorCode;
+import kr.ac.hansung.smartrent.global.port.StaffAlert;
 import kr.ac.hansung.smartrent.global.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,6 +33,7 @@ public class AccountService {
 	private final EmailVerificationService verificationService;
 	private final PasswordEncoder passwordEncoder;
 	private final TokenService tokenService;
+	private final StaffAlert staffAlert;
 
 	/**
 	 * SIGNUP은 가입되지 않은 학교 이메일, PASSWORD_RESET은 가입된 이메일,
@@ -74,6 +78,26 @@ public class AccountService {
 			.passwordHash(passwordEncoder.encode(request.password()))
 			.approval(Approval.NONE)
 			.build());
+		return tokenService.issue(user);
+	}
+
+	/** 직원 가입(B1-27): 관리자 권한을 요청한 직원(STAFF, 승인 대기)으로 만들고 바로 로그인 토큰을 줌. 관리자 전원에게 알림 */
+	@Transactional
+	public AuthTokensResponse signupStaff(StaffSignupRequest request) {
+		String email = EmailPolicy.requireSchoolEmail(request.email());
+		if (userRepository.findByEmail(email).isPresent()) {
+			throw new BusinessException(ErrorCode.EMAIL_ALREADY_USED);
+		}
+		verificationService.consume(email, VerificationPurpose.SIGNUP, request.code());
+		User user = userRepository.save(User.builder()
+			.role(Role.STAFF)
+			.email(email)
+			.passwordHash(passwordEncoder.encode(request.password()))
+			.name(request.name().trim())
+			.department(request.department().trim())
+			.approval(Approval.PENDING)
+			.build());
+		staffAlert.staffRequested(StaffService.REQUEST_TITLE, StaffService.requestBody(user));
 		return tokenService.issue(user);
 	}
 
