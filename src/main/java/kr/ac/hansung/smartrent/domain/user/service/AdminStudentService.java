@@ -124,8 +124,10 @@ public class AdminStudentService {
 		return AdminStudentResponse.of(userRepository.saveAndFlush(user), warningCounter.count(id), LocalDateTime.now(clock));
 	}
 
+	/** 계정 행을 잠그고 읽어, 두 관리자가 동시에 처리해도 한 건만 처리(B1-28) */
 	private User loadPending(Long id) {
-		User user = loadStudent(id);
+		User user = userRepository.findByIdForUpdate(id).filter(u -> u.getRole() == Role.STUDENT)
+			.orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 		if (user.getApproval() != Approval.PENDING) {
 			throw new BusinessException(ErrorCode.APPROVAL_NOT_PENDING);
 		}

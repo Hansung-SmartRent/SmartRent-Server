@@ -114,6 +114,7 @@ erDiagram
 | name | VARCHAR(30) | 선택 | 학생증 제출 때 입력. 직원·관리자는 필수 |
 | student_number | VARCHAR(20) | 선택, 유일 | 학번. 같은 학번으로 두 계정 불가(기획안 1장). 직원·관리자는 비움 |
 | department | VARCHAR(50) | 선택 | 직원·관리자의 소속(B1-27). 학생은 비움 |
+| staff_requested_at | DATETIME | 선택 | 직원이 마지막으로 권한을 요청한 때(가입·다시 요청). 관리자 목록 순서에 씀(B1-28). 학생은 비움 |
 | approval | VARCHAR(10) | 필수 | `NONE`(학생증 미제출) / `PENDING` / `APPROVED` / `REJECTED`. 관리자는 `APPROVED`. 직원은 관리자 권한 요청의 승인 상태(`PENDING` / `REJECTED`) |
 | reject_reason | VARCHAR(200) | 선택 | 반려 사유(기획안 1장). 직원은 관리자 권한 거절 사유 |
 | student_id_image_key | VARCHAR(200) | 선택 | S3에 올린 학생증 사진 위치. 학생이 앱에서 카드 틀(16:10)에 맞춰 자른 실물 학생증이나 헤이영 캡처 한 장. **승인·반려하면 바로 지우고 비움**(기획안 1장) |

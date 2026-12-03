@@ -56,6 +56,10 @@ public class User extends BaseTimeEntity {
 	@Column(name = "department", nullable = true, length = 50)
 	private String department;
 
+	/** 직원이 관리자 권한을 마지막으로 요청한 시각(B1-28). 승인 대기 목록 순서 */
+	@Column(name = "staff_requested_at", nullable = true)
+	private LocalDateTime staffRequestedAt;
+
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(name = "approval", nullable = false, length = 10)
@@ -136,10 +140,11 @@ public class User extends BaseTimeEntity {
 		this.rejectReason = reason;
 	}
 
-	/** 거절된 직원이 다시 요청(B1-27): 승인 대기로, 사유는 비움 */
-	public void requestStaffAgain() {
+	/** 거절된 직원이 다시 요청(B1-27): 승인 대기로, 사유는 비우고 요청 시각을 새로(B1-28) */
+	public void requestStaffAgain(LocalDateTime now) {
 		this.approval = Approval.PENDING;
 		this.rejectReason = null;
+		this.staffRequestedAt = now;
 	}
 
 	private String takeStudentIdImageKey() {
