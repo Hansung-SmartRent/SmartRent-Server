@@ -3622,10 +3622,10 @@ paths:
       - 관리자 학생
       summary: 가입 승인
       operationId: postAdminStudentsIdApprove
-      description: '승인하면 학생증 사진을 바로 지우고 알림을 보낸다(기획안 1장). 보관 중인 같은 학번의 경고를 되살린다.
+      description: '승인하면 학생증 사진을 바로 지우고 알림을 보낸다(기획안 1장). 보관 중인 같은 학번의 경고를 되살린다. 두 관리자가 동시에 처리하면 하나만 처리되고 나중 요청은 409 APPROVAL_NOT_PENDING(B1-28).
 
 
-        **담당:** 백엔드 1 · **권한:** 관리자 · **이슈:** B1-15
+        **담당:** 백엔드 1 · **권한:** 관리자 · **이슈:** B1-15, B1-28
 
 
         **상태 변화:** approval PENDING → APPROVED (기준: docs/db/README.md 7절)'
@@ -3694,10 +3694,10 @@ paths:
       - 관리자 학생
       summary: 가입 반려
       operationId: postAdminStudentsIdReject
-      description: '사유를 남기고 학생증 사진을 지운다(기획안 1장).
+      description: '사유를 남기고 학생증 사진을 지운다(기획안 1장). 두 관리자가 동시에 처리하면 하나만 처리되고 나중 요청은 409 APPROVAL_NOT_PENDING(B1-28).
 
 
-        **담당:** 백엔드 1 · **권한:** 관리자 · **이슈:** B1-15
+        **담당:** 백엔드 1 · **권한:** 관리자 · **이슈:** B1-15, B1-28
 
 
         **상태 변화:** approval PENDING → REJECTED (기준: docs/db/README.md 7절)'
@@ -3785,7 +3785,7 @@ paths:
       - 관리자 관리
       summary: 관리자 권한 요청과 지금 관리자 목록
       operationId: getAdminStaff
-      description: 'requests는 승인 대기 중인 직원을 요청한 순서대로, admins는 지금 관리자를 가입 순서대로 준다. 거절된 요청은 주지 않는다(기획안 1장).
+      description: 'requests는 승인 대기 중인 직원을 마지막으로 요청한 순서(requestedAt, 다시 요청하면 뒤로)대로, admins는 지금 관리자를 가입 순서대로 준다. 거절된 요청은 주지 않는다(기획안 1장).
 
 
         **담당:** 백엔드 1 · **권한:** 관리자 · **이슈:** B1-27'
@@ -3833,10 +3833,10 @@ paths:
       - 관리자 관리
       summary: 관리자 권한 승인
       operationId: postAdminStaffIdApprove
-      description: '승인 대기 중인 직원을 관리자로 바꾼다. 아무 관리자나 처리할 수 있다. 본인에게 ACCOUNT 알림(연결 없음), 관리 기록 APPROVE_STAFF. 직원은 토큰 새로 받기로 관리자 토큰을 받는다(기획안 1장).
+      description: '승인 대기 중인 직원을 관리자로 바꾼다. 아무 관리자나 처리할 수 있다. 본인에게 ACCOUNT 알림(연결 없음), 관리 기록 APPROVE_STAFF. 직원은 토큰 새로 받기로 관리자 토큰을 받는다(기획안 1장). 두 관리자가 동시에 처리하면 하나만 처리되고 나중 요청은 409 APPROVAL_NOT_PENDING(B1-28).
 
 
-        **담당:** 백엔드 1 · **권한:** 관리자 · **이슈:** B1-27
+        **담당:** 백엔드 1 · **권한:** 관리자 · **이슈:** B1-27, B1-28
 
 
         **상태 변화:** role STAFF → ADMIN, approval PENDING → APPROVED'
@@ -3918,10 +3918,10 @@ paths:
       - 관리자 관리
       summary: 관리자 권한 거절
       operationId: postAdminStaffIdReject
-      description: '사유를 남기고 거절한다. 직원은 사유를 보고 다시 요청할 수 있다. 본인에게 ACCOUNT 알림(연결 없음), 관리 기록 REJECT_STAFF(기획안 1장).
+      description: '사유를 남기고 거절한다. 직원은 사유를 보고 다시 요청할 수 있다. 본인에게 ACCOUNT 알림(연결 없음), 관리 기록 REJECT_STAFF(기획안 1장). 두 관리자가 동시에 처리하면 하나만 처리되고 나중 요청은 409 APPROVAL_NOT_PENDING(B1-28).
 
 
-        **담당:** 백엔드 1 · **권한:** 관리자 · **이슈:** B1-27
+        **담당:** 백엔드 1 · **권한:** 관리자 · **이슈:** B1-27, B1-28
 
 
         **상태 변화:** approval PENDING → REJECTED'
@@ -7488,10 +7488,16 @@ components:
         rejectReason:
           type: string
           nullable: true
+        requestedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: 마지막으로 관리자 권한을 요청한 시각(가입 또는 다시 요청). 승인 대기 목록은 이 순서(B1-28)
+          example: '2026-12-03T10:00:00+09:00'
         createdAt:
           type: string
           format: date-time
-          description: 가입(요청) 시각
+          description: 가입 시각
           example: '2026-12-03T10:00:00+09:00'
     StaffList:
       type: object

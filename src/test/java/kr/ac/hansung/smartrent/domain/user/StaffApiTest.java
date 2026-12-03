@@ -277,6 +277,7 @@ class StaffApiTest {
 			.andExpect(jsonPath("$.data.rejectReason").doesNotExist());
 		assertThat(staffRequestAlerts("다시요청직원")).isEqualTo(adminIds().size() * 2L);
 		approve(staff.id()).andExpect(status().isOk());
+		approve(staff.id()).andExpect(status().isConflict()).andExpect(jsonPath("$.errorCode").value("APPROVAL_NOT_PENDING"));
 	}
 
 	@Test

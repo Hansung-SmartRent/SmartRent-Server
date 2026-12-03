@@ -1,5 +1,8 @@
 package kr.ac.hansung.smartrent.domain.auth.service;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
+
 import kr.ac.hansung.smartrent.domain.auth.EmailPolicy;
 import kr.ac.hansung.smartrent.domain.auth.dto.AuthTokensResponse;
 import kr.ac.hansung.smartrent.domain.auth.dto.EmailCodeRequest;
@@ -34,6 +37,7 @@ public class AccountService {
 	private final PasswordEncoder passwordEncoder;
 	private final TokenService tokenService;
 	private final StaffAlert staffAlert;
+	private final Clock clock;
 
 	/**
 	 * SIGNUP은 가입되지 않은 학교 이메일, PASSWORD_RESET은 가입된 이메일,
@@ -95,6 +99,7 @@ public class AccountService {
 			.passwordHash(passwordEncoder.encode(request.password()))
 			.name(request.name().trim())
 			.department(request.department().trim())
+			.staffRequestedAt(LocalDateTime.now(clock))
 			.approval(Approval.PENDING)
 			.build());
 		staffAlert.staffRequested(StaffService.REQUEST_TITLE, StaffService.requestBody(user));
