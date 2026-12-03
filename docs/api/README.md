@@ -68,10 +68,11 @@
   - 로그인하면 JWT 액세스 토큰과 리프레시 토큰을 줍니다(확정: Spring Security + JWT, 옛 README). 이후 요청은 `Authorization: Bearer <액세스 토큰>`
   - 액세스 토큰 30분, 리프레시 토큰 14일(확정)
   - 리프레시 토큰은 DB `refresh_tokens`에 해시로 저장하고, 로그아웃·비밀번호 변경·탈퇴 때 지웁니다. 로그아웃은 그 휴대폰의 푸시 토큰도 지웁니다(`POST /auth/logout`).
-  - 권한은 세 가지입니다
-    - 없음: 가입·로그인·인증번호·비밀번호 찾기
+  - 권한은 네 가지입니다
+    - 없음: 가입·직원 가입·로그인·인증번호·비밀번호 찾기
     - 학생(`STUDENT`): 자기 정보와 대여만
     - 관리자(`ADMIN`): `/admin` 전부, 그리고 학생 API 중 조회
+    - 직원(`STAFF`, 관리자 권한을 요청한 직원): 내 정보 조회, 비밀번호·이메일 변경, 관리자 권한 다시 요청, 알림함, 푸시 토큰 등록, 로그아웃만. 나머지는 `403 FORBIDDEN`(B1-27). 승인되면 `ADMIN`이 되고, 앱은 토큰 새로 받기로 관리자 토큰을 받습니다
   - **승인 전·반려·정지 학생도 로그인과 조회는 됩니다.** 예약·연장만 막습니다(확정, 기획안 1·7장)
   - 남의 대여를 보려 하면 `403 FORBIDDEN`
 - **이유:** 기획안 1장 "승인 전 계정은 조회만 되고 예약과 대여는 되지 않는다"를 지키려면 로그인은 열어 두고 동작 단위로 막아야 합니다.
@@ -115,7 +116,7 @@
 | `INVALID_CREDENTIALS` | 401 | 이메일과 비밀번호를 확인해 주세요. | 로그인 실패 |
 | `LOGIN_LOCKED` | 429 | 5분 동안 로그인이 제한됩니다. | 5번 연속 실패(앱 기능) |
 | `STUDENT_NUMBER_DUPLICATE` | 409 | 이미 등록된 학번입니다. | 같은 학번 두 계정 금지(기획안 1장) |
-| `APPROVAL_NOT_PENDING` | 409 | 승인 대기 중인 계정이 아닙니다. | 이미 승인·반려한 학생을 다시 처리 |
+| `APPROVAL_NOT_PENDING` | 409 | 승인 대기 중인 계정이 아닙니다. | 이미 승인·반려한 학생을 다시 처리. 승인 대기가 아닌 직원을 승인·거절하거나 거절되지 않은 직원이 다시 요청 |
 | `WITHDRAW_BLOCKED_HELD` | 409 | 보유 중인 기기를 먼저 반납해 주세요. | 대여 중 탈퇴(기획안 1장) |
 | `NOT_APPROVED` | 403 | 승인된 학생 계정에서 예약할 수 있습니다. | 승인 전 예약·대여(기획안 1장) |
 | `SUSPENDED` | 403 | 이용 정지 중입니다. | 정지 중 예약·현장 대여·연장(기획안 7장) |
@@ -180,6 +181,7 @@
 |---|---|---|---|---|---|---|
 | 인증 | POST | `/auth/email-codes` | 인증번호 보내기 | 없음 | 백엔드 1 | B1-05 |
 | 인증 | POST | `/auth/signup` | 회원가입 | 없음 | 백엔드 1 | B1-05 |
+| 인증 | POST | `/auth/signup/staff` | 직원 가입(관리자 권한 요청) | 없음 | 백엔드 1 | B1-27 |
 | 인증 | POST | `/auth/login` | 로그인 | 없음 | 백엔드 1 | B1-04 |
 | 인증 | POST | `/auth/token/refresh` | 토큰 새로 받기 | 없음 | 백엔드 1 | B1-04 |
 | 인증 | POST | `/auth/logout` | 로그아웃 | 로그인한 사용자 | 백엔드 1 | B1-04 |
@@ -195,6 +197,7 @@
 | 내 정보 | GET | `/users/me/notification-settings` | 알림 설정 보기 | 로그인한 사용자 | 백엔드 2 | B2-14 |
 | 내 정보 | PUT | `/users/me/notification-settings` | 알림 설정 바꾸기 | 로그인한 사용자 | 백엔드 2 | B2-14 |
 | 내 정보 | PUT | `/users/me/push-token` | 푸시 토큰 등록 | 로그인한 사용자 | 백엔드 2 | B2-13 |
+| 내 정보 | POST | `/users/me/staff-request` | 관리자 권한 다시 요청 | 직원 | 백엔드 1 | B1-27 |
 | 기자재 | GET | `/models` | 기자재 목록·검색 | 로그인한 사용자 | 백엔드 1 | B1-10 |
 | 기자재 | GET | `/models/{id}` | 기자재 상세 | 로그인한 사용자 | 백엔드 1 | B1-10 |
 | 기자재 | GET | `/units/by-code/{code}` | 코드로 기자재 찾기 | 로그인한 사용자 | 백엔드 1 | B1-11 |
@@ -225,6 +228,9 @@
 | 관리자 학생 | POST | `/admin/students/{id}/approve` | 가입 승인 | 관리자 | 백엔드 1 | B1-15 |
 | 관리자 학생 | POST | `/admin/students/{id}/reject` | 가입 반려 | 관리자 | 백엔드 1 | B1-15 |
 | 관리자 학생 | PATCH | `/admin/students/{id}` | 학생 이름·학번 수정 | 관리자 | 백엔드 1 | B1-16 |
+| 관리자 관리 | GET | `/admin/staff` | 관리자 권한 요청과 지금 관리자 목록 | 관리자 | 백엔드 1 | B1-27 |
+| 관리자 관리 | POST | `/admin/staff/{id}/approve` | 관리자 권한 승인 | 관리자 | 백엔드 1 | B1-27 |
+| 관리자 관리 | POST | `/admin/staff/{id}/reject` | 관리자 권한 거절 | 관리자 | 백엔드 1 | B1-27 |
 | 관리자 기자재 | GET | `/admin/models/{id}` | 관리자용 모델 상세 | 관리자 | 백엔드 1 | B1-17 |
 | 관리자 기자재 | POST | `/admin/models` | 모델 추가 | 관리자 | 백엔드 1 | B1-17 |
 | 관리자 기자재 | PUT | `/admin/models/{id}` | 모델 수정 | 관리자 | 백엔드 1 | B1-17 |
@@ -271,6 +277,8 @@
 | (앱 전체) | 토큰 새로 받기 | `POST /auth/token/refresh` | B1-04 |
 | (앱 전체) | 푸시 토큰 등록 | `PUT /users/me/push-token` | B2-13 |
 | 회원가입 | 인증번호 받기, 가입 | `POST /auth/email-codes`, `POST /auth/signup` | B1-05 |
+| 회원가입(직원) | 인증번호 받기, 이름·소속으로 관리자 권한 요청 | `POST /auth/email-codes`, `POST /auth/signup/staff` | B1-05, B1-27 |
+| 관리자 권한 요청(승인 대기·거절) | 상태·거절 사유 보기, 다시 요청하기, 승인되면 토큰 새로 받기, 로그아웃 | `GET /users/me`, `POST /users/me/staff-request`, `POST /auth/token/refresh`, `POST /auth/logout` | B1-27, B1-04 |
 | 회원가입·학생증 다시 제출 | 학생증 사진 고르기 → 카드 틀에 맞춰 자르기(앱) → 이름·학번·자른 사진 제출 | `POST /users/me/student-id` | B1-07 |
 | 비밀번호 찾기 | 인증번호, 새 비밀번호 | `POST /auth/email-codes`, `POST /auth/password/reset` | B1-05 |
 | 홈 | 내 상태·반려 사유, 대여 중·예약 달력, 공지, 휴무일 | `GET /users/me`, `GET /rentals/me`, `GET /notices`, `GET /holidays` | B1-06, B2-04, B1-22, B1-19 |
@@ -319,8 +327,9 @@
 | 이용 통계 | 기간별 숫자, 많이 빌린 기자재 | `GET /admin/stats` | B1-24 |
 | 관리 기록 | 처리 기록 목록 | `GET /admin/audit-logs` | B1-24 |
 | 알림함(관리자) | 파손 신고·문의·운영 문제 알림 | `GET /notifications` 등 | B2-13 |
+| 관리자 관리 | 관리자 권한 요청 승인·거절(사유), 지금 관리자 목록 | `GET /admin/staff`, `POST /admin/staff/{id}/approve`, `POST /admin/staff/{id}/reject` | B1-27 |
 
-- 이 표의 API 80개 전부가 위 화면 중 하나 이상에서 쓰입니다. 화면에서 쓰지 않는 API는 없습니다.
+- 이 표의 API 85개 전부가 위 화면 중 하나 이상에서 쓰입니다. 화면에서 쓰지 않는 API는 없습니다.
 - 앱 코드는 화면과 필요한 값을 파악하는 데만 참고했습니다. 요청·응답 칸의 기준은 [openapi.yaml](openapi.yaml)입니다.
 
 ## 3. API별 업무 규칙과 확인 사례
@@ -337,6 +346,7 @@
 - 학생 상세 조회의 `studentIdImageUrl`은 그 사진의 임시 주소이며 관리자만 받습니다.
 - 학생증 사진은 승인·반려와 같은 DB 처리에서 삭제 작업에 사진 키를 남긴 뒤 사용자 사진 키를 비우고, 커밋 직후 삭제합니다. 실패해도 승인은 유지하며 B1-08이 저장된 작업으로 재시도합니다(DB 3절 storage_deletion_jobs).
 - 탈퇴는 대여 중이면 거부, 아니면 예약 취소 후 삭제, 경고는 6개월 보관. → 사례 `AUTH-03`
+- 직원 가입(B1-27)은 학생 가입과 같은 인증번호(`purpose=SIGNUP`)와 비밀번호 규칙에 이름·소속을 받아 `STAFF`·`PENDING`으로 만들고 바로 토큰을 줍니다. 관리자 전원에게 ACCOUNT 알림이 갑니다. 아무 관리자나 승인(`ADMIN`·`APPROVED`)하거나 사유와 함께 거절(`REJECTED`)하고, 거절된 직원은 `POST /users/me/staff-request`로 다시 요청합니다(다시 `PENDING`, 관리자에게 다시 알림). 직원 관련 알림은 relatedType이 없습니다. 승인 뒤 지금 액세스 토큰은 아직 `STAFF`라서, 앱은 `GET /users/me`에서 `role=ADMIN`을 보면 토큰 새로 받기로 관리자 토큰을 받습니다.
 
 ### 기자재 (백엔드 1)
 
@@ -414,6 +424,7 @@
 | 기기 | UNIT_CONDITION, UNIT_EDIT, MODEL_ADD, MODEL_EDIT, MODEL_ARCHIVE, CAPACITY |
 | 운영 | OPERATIONS |
 | 학생 | WARNING_REVOKE, WITHDRAW, STUDENT_EDIT, APPROVE_STUDENT, REJECT_STUDENT |
+| 관리자 | APPROVE_STAFF, REJECT_STAFF |
 
 - 알림은 relatedType과 relatedId로 대상 종류와 번호를 함께 반환합니다. 문의·구매 요청 답변은 RESPONSE이며 INQUIRY/PURCHASE_REQUEST로 구분합니다. 연결 대상이 없으면 둘 다 null입니다. 알림 클릭 후 조회에서도 권한을 검사하고 삭제된 대상은 열지 않습니다.
 

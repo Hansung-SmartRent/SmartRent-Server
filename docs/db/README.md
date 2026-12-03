@@ -108,13 +108,14 @@ erDiagram
 | 칸 | 자료형 | 필수 | 뜻 |
 |---|---|---|---|
 | id | BIGINT | 필수 | |
-| role | VARCHAR(10) | 필수 | `STUDENT` / `ADMIN` |
+| role | VARCHAR(10) | 필수 | `STUDENT` / `ADMIN` / `STAFF`(관리자 권한을 요청한 직원. 승인되면 `ADMIN`, B1-27) |
 | email | VARCHAR(100) | 필수, 유일 | 소문자로 저장. 학교 도메인 세 개만 허용(기획안 1장) |
 | password_hash | VARCHAR(100) | 필수 | BCrypt로 저장. 원래 비밀번호는 저장하지 않음 |
-| name | VARCHAR(30) | 선택 | 학생증 제출 때 입력. 관리자는 필수 |
-| student_number | VARCHAR(20) | 선택, 유일 | 학번. 같은 학번으로 두 계정 불가(기획안 1장). 관리자는 비움 |
-| approval | VARCHAR(10) | 필수 | `NONE`(학생증 미제출) / `PENDING` / `APPROVED` / `REJECTED`. 관리자는 `APPROVED` |
-| reject_reason | VARCHAR(200) | 선택 | 반려 사유(기획안 1장) |
+| name | VARCHAR(30) | 선택 | 학생증 제출 때 입력. 직원·관리자는 필수 |
+| student_number | VARCHAR(20) | 선택, 유일 | 학번. 같은 학번으로 두 계정 불가(기획안 1장). 직원·관리자는 비움 |
+| department | VARCHAR(50) | 선택 | 직원·관리자의 소속(B1-27). 학생은 비움 |
+| approval | VARCHAR(10) | 필수 | `NONE`(학생증 미제출) / `PENDING` / `APPROVED` / `REJECTED`. 관리자는 `APPROVED`. 직원은 관리자 권한 요청의 승인 상태(`PENDING` / `REJECTED`) |
+| reject_reason | VARCHAR(200) | 선택 | 반려 사유(기획안 1장). 직원은 관리자 권한 거절 사유 |
 | student_id_image_key | VARCHAR(200) | 선택 | S3에 올린 학생증 사진 위치. 학생이 앱에서 카드 틀(16:10)에 맞춰 자른 실물 학생증이나 헤이영 캡처 한 장. **승인·반려하면 바로 지우고 비움**(기획안 1장) |
 | profile_image_key | VARCHAR(200) | 선택 | 프로필 사진 위치. 학생이 바꾸거나 지움(기획안 1장) |
 | suspended_until | DATETIME | 선택 | 이 시각까지 이용 정지 |
@@ -122,7 +123,7 @@ erDiagram
 | suspension_started_by_return | BOOLEAN | 필수 | 6개월이 "마지막 기기 반납"으로 시작됐는지. 반납 시각을 고치면 다시 계산(아래 7절) |
 | created_at, updated_at | DATETIME | 필수 | |
 
-- **관리자 계정은 가입 API로 만들지 않고 DB에 직접 넣습니다**(기획안 1장). 처음 데이터는 [fixtures/users.json](../../fixtures/users.json).
+- **관리자는 직원 가입(`STAFF`, 승인 대기) 뒤 기존 관리자가 승인하면 `ADMIN`이 됩니다**(기획안 1장, B1-27). 첫 관리자는 DB에 직접 넣습니다. 처음 데이터는 [fixtures/users.json](../../fixtures/users.json).
 - **정지 중인지 판단(확정, 기획안 7장):** `suspended_until_return = true`이거나 `suspended_until`이 지금보다 뒤이면 정지 중입니다.
 
 ### email_verifications (확정, C-01)

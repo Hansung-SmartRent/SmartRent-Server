@@ -5,6 +5,7 @@ import kr.ac.hansung.smartrent.global.security.JsonErrorWriter;
 import kr.ac.hansung.smartrent.global.security.PublicPaths;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -20,7 +21,8 @@ import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
- * 권한(API 명세 1-5절): 없음 = PublicPaths, 관리자 = /api/v1/admin/**, 나머지는 로그인한 사용자.
+ * 권한(API 명세 1-5절): 없음 = PublicPaths, 관리자 = /api/v1/admin/**, 나머지는 로그인한 학생·관리자.
+ * 관리자 권한을 요청한 직원(STAFF)은 내 정보·알림·다시 요청하기·로그아웃만(B1-27).
  * 학생 전용 동작은 컨트롤러에 @PreAuthorize("hasRole('STUDENT')"), 예약·연장처럼 승인·정지를 보는 동작은 @RequireApprovedStudent.
  */
 @Configuration
@@ -41,7 +43,13 @@ public class SecurityConfig {
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(PUBLIC).permitAll()
 				.requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-				.anyRequest().authenticated())
+				// 관리자 권한을 요청한 직원(STAFF)도 부를 수 있는 주소. 나머지는 학생·관리자만(B1-27)
+				.requestMatchers(HttpMethod.GET, "/api/v1/users/me", "/api/v1/notifications", "/api/v1/notifications/**").authenticated()
+				.requestMatchers(HttpMethod.PUT, "/api/v1/users/me/password", "/api/v1/users/me/email",
+					"/api/v1/users/me/push-token").authenticated()
+				.requestMatchers(HttpMethod.POST, "/api/v1/users/me/staff-request", "/api/v1/notifications/**",
+					"/api/v1/auth/logout").authenticated()
+				.anyRequest().hasAnyRole("STUDENT", "ADMIN"))
 			.oauth2ResourceServer(rs -> rs
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(converter))
 				.bearerTokenResolver(bearerTokenResolver())

@@ -8,6 +8,7 @@ import kr.ac.hansung.smartrent.domain.auth.dto.EmailCodeRequest;
 import kr.ac.hansung.smartrent.domain.auth.dto.EmailCodeSentResponse;
 import kr.ac.hansung.smartrent.domain.auth.dto.PasswordResetRequest;
 import kr.ac.hansung.smartrent.domain.auth.dto.SignupRequest;
+import kr.ac.hansung.smartrent.domain.auth.dto.StaffSignupRequest;
 import kr.ac.hansung.smartrent.domain.auth.service.AccountService;
 import kr.ac.hansung.smartrent.domain.auth.dto.LoginRequest;
 import kr.ac.hansung.smartrent.domain.auth.dto.LogoutRequest;
@@ -45,6 +46,13 @@ public class AuthController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public ApiResponse<AuthTokensResponse> signup(@Valid @RequestBody SignupRequest request) {
 		return ApiResponse.ok(accountService.signup(request));
+	}
+
+	@Operation(summary = "직원 가입(관리자 권한 요청)")
+	@PostMapping("/signup/staff")
+	@ResponseStatus(HttpStatus.CREATED)
+	public ApiResponse<AuthTokensResponse> signupStaff(@Valid @RequestBody StaffSignupRequest request) {
+		return ApiResponse.ok(accountService.signupStaff(request));
 	}
 
 	@Operation(summary = "비밀번호 찾기")

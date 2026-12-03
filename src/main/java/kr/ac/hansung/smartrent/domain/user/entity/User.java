@@ -52,6 +52,10 @@ public class User extends BaseTimeEntity {
 	@Column(name = "student_number", nullable = true, length = 20)
 	private String studentNumber;
 
+	/** 직원·관리자의 소속(B1-27). 학생은 null */
+	@Column(name = "department", nullable = true, length = 50)
+	private String department;
+
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(name = "approval", nullable = false, length = 10)
@@ -117,6 +121,25 @@ public class User extends BaseTimeEntity {
 		this.approval = Approval.REJECTED;
 		this.rejectReason = reason;
 		return takeStudentIdImageKey();
+	}
+
+	/** 관리자 권한 승인(B1-27): 직원을 관리자로 */
+	public void approveStaff() {
+		this.role = Role.ADMIN;
+		this.approval = Approval.APPROVED;
+		this.rejectReason = null;
+	}
+
+	/** 관리자 권한 거절(B1-27): 사유를 남김 */
+	public void rejectStaff(String reason) {
+		this.approval = Approval.REJECTED;
+		this.rejectReason = reason;
+	}
+
+	/** 거절된 직원이 다시 요청(B1-27): 승인 대기로, 사유는 비움 */
+	public void requestStaffAgain() {
+		this.approval = Approval.PENDING;
+		this.rejectReason = null;
 	}
 
 	private String takeStudentIdImageKey() {
