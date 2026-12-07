@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -66,9 +67,26 @@ public class GeminiClient implements AiClient {
 			}
 			return text.asString();
 		}
+		catch (RestClientResponseException e) {
+			// Google이 거절한 경우: 응답 번호(429 사용량 초과, 403 권한·결제 등)와 Google의 오류 종류(RESOURCE_EXHAUSTED 등)만 남긴다.
+			// 오류 설명 문장은 남기지 않는다(외부 서비스 문장이라 무엇이 들어올지 보장할 수 없다)
+			log.warn("Gemini 호출 실패: {} {}", e.getStatusCode().value(), googleReason(e.getResponseBodyAsString()));
+			throw new BusinessException(ErrorCode.AI_UNAVAILABLE);
+		}
 		catch (RestClientException | tools.jackson.core.JacksonException e) {
 			log.warn("Gemini 호출 실패: {}", e.getClass().getSimpleName());
 			throw new BusinessException(ErrorCode.AI_UNAVAILABLE);
+		}
+	}
+
+	/** Google 오류 응답 {"error":{"status":"RESOURCE_EXHAUSTED",...}}에서 오류 종류 이름만 꺼낸다. 대문자·밑줄 40자가 아니면 남기지 않는다 */
+	private String googleReason(String body) {
+		try {
+			String status = jsonMapper.readTree(body).path("error").path("status").asString("");
+			return status.matches("[A-Z_]{1,40}") ? status : "";
+		}
+		catch (RuntimeException e) {
+			return "";
 		}
 	}
 }
