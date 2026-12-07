@@ -42,7 +42,7 @@ public class RentalReturnService {
   if(condition==ReturnCondition.DAMAGED) changes.capacityChanged(r.getModelId());
   warnings.returned(r.getUserId(),now);
   notifications.notify(r.getUserId(),NotificationKind.RETURN,"반납 완료","반납이 처리되었습니다.",RelatedType.RENTAL,id);
-  audit.record("RETURN","대여 "+id+": RENTING -> RETURNED, "+condition+", returnedAt="+now,actor);
+  audit.record("RETURN","대여 "+id+"번 반납 완료("+(condition==ReturnCondition.NORMAL?"정상":"파손")+") "+RentalMessageFormat.time(now),actor);
   return reader.response(r);
  }
 }

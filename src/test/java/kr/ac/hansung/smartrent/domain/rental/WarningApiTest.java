@@ -12,6 +12,12 @@ import org.springframework.http.MediaType;
 class WarningApiTest extends RentalSupport {
  @Autowired WarningService warnings;
  @BeforeEach void clean() { clearRentals(); }
+ @Test void B2_22_warning_messages_are_korean() {
+  var r=record(model("17"),student(),RentalStatus.RETURNED,"07:00","08:00");
+  for(var kind:WarningKind.values()) warnings.give(r,kind,time("08:00"));
+  assertThat(em.createQuery("select n.body from Notification n where n.kind=kr.ac.hansung.smartrent.domain.notification.entity.NotificationKind.WARNING",String.class).getResultList())
+   .contains("예약 미수령 경고가 부여되었습니다.","반납 연체 경고가 부여되었습니다.","기기 훼손 경고가 부여되었습니다.");
+ }
  Warning third(boolean held) {
   var m=model("17");
   for(int i=0;i<2;i++) {

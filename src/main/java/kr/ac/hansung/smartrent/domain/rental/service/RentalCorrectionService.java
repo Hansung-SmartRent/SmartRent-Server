@@ -34,14 +34,14 @@ public class RentalCorrectionService {
   if(model.getRentalType()==RentalType.LONG_TERM && !checked) throw new BusinessException(ErrorCode.PROFESSOR_MAIL_REQUIRED);
   var unit=pickup.requireUnit(model,code);
   r.pickup(unit.getId(),actual,checked); warnings.revokeForCorrection(r,WarningKind.NO_SHOW);
-  audit.record("NO_SHOW_CORRECTION","대여 "+id+": NO_SHOW -> RENTING, pickedAt="+actual,actor);
+  audit.record("NO_SHOW_CORRECTION","대여 "+id+"번 미수령을 대여 중으로 정정, 수령 시각 "+RentalMessageFormat.time(actual),actor);
   return reader.response(r);
  }
  public RentalResponse returned(Long id,LocalDateTime actual,Long actor) {
   var r=lock(id,RentalStatus.RETURNED);
   if(actual.isBefore(r.getPickedAt()) || actual.isAfter(LocalDateTime.now(clock))) throw new BusinessException(ErrorCode.VALIDATION_ERROR);
   var before=r.getReturnedAt(); r.correctReturnedAt(actual); warnings.correctLate(r);
-  audit.record("RETURN_CORRECTION","대여 "+id+": returnedAt="+before+" -> "+actual,actor);
+  audit.record("RETURN_CORRECTION","대여 "+id+"번 반납 시각 정정: "+RentalMessageFormat.time(before)+" → "+RentalMessageFormat.time(actual),actor);
   return reader.response(r);
  }
  public RentalResponse damage(Long id,String note,Long actor) {
@@ -50,7 +50,7 @@ public class RentalCorrectionService {
   var before=unit.getCondition(); unit.changeCondition(UnitCondition.DAMAGED); r.discoverDamage(now,note);
   if(!r.isBrokenReported()) warnings.give(r,WarningKind.DAMAGE,now);
   changes.capacityChanged(r.getModelId());
-  audit.record("DAMAGE_DISCOVERY","대여 "+id+": 기기 "+unit.getId()+" "+before+" -> DAMAGED, damageDiscoveredAt="+now,actor);
+  audit.record("DAMAGE_DISCOVERY","대여 "+id+"번 기기 "+unit.getId()+"번 상태 정정: "+RentalMessageFormat.condition(before)+" → 파손, 파손 발견 시각 "+RentalMessageFormat.time(now),actor);
   return reader.response(r);
  }
 }
