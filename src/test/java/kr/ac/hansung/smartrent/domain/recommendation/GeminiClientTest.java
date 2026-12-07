@@ -37,6 +37,7 @@ class GeminiClientTest {
 	final AtomicReference<String> lastPath = new AtomicReference<>();
 	final AtomicReference<String> lastKeyHeader = new AtomicReference<>();
 	volatile int statusCode = 200;
+	volatile int firstStatusCode = 0;
 	volatile String responseBody = "";
 	volatile long delayMillis = 0;
 
@@ -65,7 +66,11 @@ class GeminiClientTest {
 		}
 		byte[] bytes = responseBody.getBytes(StandardCharsets.UTF_8);
 		ex.getResponseHeaders().add("Content-Type", "application/json");
-		ex.sendResponseHeaders(statusCode, bytes.length == 0 ? -1 : bytes.length);
+		int code = hits.get() == 1 && firstStatusCode != 0 ? firstStatusCode : statusCode;
+		if (code != statusCode) {
+			bytes = "{\"error\":{\"status\":\"UNAVAILABLE\"}}".getBytes(StandardCharsets.UTF_8);
+		}
+		ex.sendResponseHeaders(code, bytes.length == 0 ? -1 : bytes.length);
 		if (bytes.length > 0) {
 			ex.getResponseBody().write(bytes);
 		}
@@ -75,7 +80,7 @@ class GeminiClientTest {
 	private GeminiClient client() {
 		AiProperties p = new AiProperties(true, "test-only-key", "test-model", false,
 			"http://127.0.0.1:" + server.getAddress().getPort(), Duration.ofMillis(800));
-		return new GeminiClient(p, JsonMapper.builder().build());
+		return new GeminiClient(p, JsonMapper.builder().build(), Duration.ofMillis(10));
 	}
 
 	private static void assertUnavailable(Runnable call) {
@@ -156,5 +161,21 @@ class GeminiClientTest {
 		responseBody = "<html>server error</html>";
 		assertUnavailable(() -> client().generate("지시문"));
 		assertThat(output).contains("Gemini 호출 실패: 500").doesNotContain("<html>");
+	}
+
+	@Test
+	void B1_31_과부하_503이면_다시_불러_성공한다() {
+		firstStatusCode = 503;
+		responseBody = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"items\\\":[]}\"}]}}]}";
+		assertThat(client().generate("지시문")).isEqualTo("{\"items\":[]}");
+		assertThat(hits.get()).isEqualTo(2);
+	}
+
+	@Test
+	void B1_31_과부하가_이어지면_세_번까지만_부르고_503() {
+		statusCode = 503;
+		responseBody = "{\"error\":{\"status\":\"UNAVAILABLE\"}}";
+		assertUnavailable(() -> client().generate("지시문"));
+		assertThat(hits.get()).isEqualTo(3);
 	}
 }
