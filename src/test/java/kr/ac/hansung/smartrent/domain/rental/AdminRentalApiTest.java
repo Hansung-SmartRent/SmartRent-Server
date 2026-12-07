@@ -5,8 +5,17 @@ import kr.ac.hansung.smartrent.support.RentalSupport;
 import org.junit.jupiter.api.Test;
 import kr.ac.hansung.smartrent.domain.user.entity.*;
 import kr.ac.hansung.smartrent.domain.board.entity.PurchaseRequest;
+import kr.ac.hansung.smartrent.domain.rental.entity.RentalStatus;
 import static org.hamcrest.Matchers.*;
 class AdminRentalApiTest extends RentalSupport {
+ @Test void B2_22_priority_times_are_readable() throws Exception {
+  clearRentals(); at("2026-10-07T13:00:00+09:00");
+  var late=record(model("17"),student(),RentalStatus.RENTING,"09:00","12:00");
+  var pickup=record(model("1"),other(),RentalStatus.RESERVED,"15:00","16:00");
+  mvc.perform(get("/api/v1/admin/summary").header("Authorization",adminToken())).andExpect(status().isOk())
+   .andExpect(jsonPath("$.data.priorities[?(@.type == 'LATE' && @.targetId == " + late.getId() + ")].subtitle",hasItem("반납 기한 2026.10.07 12:00")))
+   .andExpect(jsonPath("$.data.priorities[?(@.type == 'PICKUP_SOON' && @.targetId == " + pickup.getId() + ")].subtitle",hasItem("수령 시각 2026.10.07 15:00")));
+ }
  private User staff(String email, Approval approval, int minute) {
   var u=User.builder().email(email).passwordHash("test").name("테스트 직원").department("공학관 기자재실")
    .role(Role.STAFF).approval(approval).staffRequestedAt(time("09:00").plusMinutes(minute)).build();

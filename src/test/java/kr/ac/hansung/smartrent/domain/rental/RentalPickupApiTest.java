@@ -18,11 +18,12 @@ class RentalPickupApiTest extends RentalSupport {
   if(error==null) result.andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("RENTING"));
   else result.andExpect(jsonPath("$.errorCode").value(error));
  }
- @Test void B2_06_01_PICK_01_operating_and_early_pickup() throws Exception {
+ @Test void B2_22_B2_06_01_PICK_01_operating_and_early_pickup() throws Exception {
   var m=model("48"); var r=record(m,student(),RentalStatus.RESERVED,"10:00","12:00");
   at("2026-10-07T08:30:00+09:00"); pickup(r,unit(m).getCode(),false,"OUTSIDE_OPERATING_HOURS");
   at("2026-10-07T09:05:00+09:00"); pickup(r,"278",false,null);
   assertThat(r.getEndAt()).isEqualTo(time("12:00")); assertThat(r.getPickedAt()).isEqualTo(time("09:05"));
+  assertThat(em.createQuery("select a.detail from AuditLog a where a.action='PICKUP'",String.class).getSingleResult()).isEqualTo("대여 "+r.getId()+"번 수령 완료, 기기 "+r.getUnitId()+"번");
  }
  @Test void B2_06_02_PICK_02_professor_required() throws Exception {
   var m=model("30"); var r=record(m,student(),RentalStatus.RESERVED,"09:00","17:00"); r.changeDeadline(time("17:00").plusMonths(6));

@@ -37,14 +37,14 @@ public class AdminRentalService {
   var priorities=new ArrayList<Priority>();
   for(var row:em.createQuery("select r,u.name,m.name from Rental r join User u on u.id=r.userId join EquipmentModel m on m.id=r.modelId where r.status=:renting and r.endAt<:now order by r.endAt,r.id",Object[].class)
    .setParameter("renting",RentalStatus.RENTING).setParameter("now",now).setMaxResults(20).getResultList()) {
-   var r=(Rental)row[0]; priorities.add(new Priority("LATE","연체: "+row[1]+" · "+row[2],"반납 기한 "+r.getEndAt(),r.getId()));
+   var r=(Rental)row[0]; priorities.add(new Priority("LATE","연체: "+row[1]+" · "+row[2],"반납 기한 "+RentalMessageFormat.time(r.getEndAt()),r.getId()));
   }
   for(var r:em.createQuery("select r from Rental r where r.status=:status and r.brokenReported=true order by r.id",Rental.class)
    .setParameter("status",RentalStatus.RENTING).setMaxResults(20).getResultList())
    priorities.add(new Priority("DAMAGE_REPORT","파손 신고",r.getBrokenNote(),r.getId()));
   for(var r:em.createQuery("select r from Rental r where r.status=:status and r.startAt>=:start and r.startAt<:end order by r.startAt,r.id",Rental.class)
    .setParameter("status",RentalStatus.RESERVED).setParameter("start",today.atStartOfDay()).setParameter("end",today.plusDays(1).atStartOfDay()).setMaxResults(20).getResultList())
-   priorities.add(new Priority("PICKUP_SOON","수령 예정","수령 시각 "+r.getStartAt(),r.getId()));
+   priorities.add(new Priority("PICKUP_SOON","수령 예정","수령 시각 "+RentalMessageFormat.time(r.getStartAt()),r.getId()));
   for(var u:em.createQuery("select u from User u where u.role=:role and u.approval=:approval order by u.createdAt,u.id",User.class)
    .setParameter("role",Role.STUDENT).setParameter("approval",Approval.PENDING).setMaxResults(20).getResultList())
    priorities.add(new Priority("STUDENT_PENDING","가입 승인 대기",u.getName(),u.getId()));

@@ -28,10 +28,11 @@ class RentalCancelApiTest extends RentalSupport {
   assertThat(r.getStatus()).isEqualTo(RentalStatus.CANCELLED);
   assertThat(r.getCancelReason()).isEqualTo("예약 시작 시 기기 부족");
  }
- @Test void B2_05_04_admin_audit() throws Exception {
+ @Test void B2_22_B2_05_04_admin_audit() throws Exception {
   var r=record(model("17"),student(),RentalStatus.RESERVED,"08:00","10:00");
   mvc.perform(post("/api/v1/admin/rentals/"+r.getId()+"/cancel").header("Authorization",adminToken())
    .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"학생 요청\"}")).andExpect(status().isOk());
   assertThat(em.createQuery("select count(a) from AuditLog a where a.action='CANCEL'",Long.class).getSingleResult()).isEqualTo(1);
+  assertThat(em.createQuery("select a.detail from AuditLog a where a.action='CANCEL'",String.class).getSingleResult()).isEqualTo("대여 "+r.getId()+"번 예약 취소: 학생 요청");
  }
 }
