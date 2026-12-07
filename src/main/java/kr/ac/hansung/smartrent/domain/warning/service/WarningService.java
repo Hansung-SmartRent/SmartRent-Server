@@ -40,7 +40,7 @@ public class WarningService implements ActiveWarningCounter {
    if(!same.isEmpty()) return same.getFirst();
   }
   var result=warnings.save(Warning.builder().userId(user.getId()).rentalId(rental.getId()).kind(kind).createdAt(at).build());
-  notifications.notify(user.getId(),NotificationKind.WARNING,"경고 안내",kind.name()+" 경고가 부여되었습니다.",RelatedType.WARNING,result.getId());
+  notifications.notify(user.getId(),NotificationKind.WARNING,"경고 안내",(switch(kind) { case NO_SHOW -> "예약 미수령"; case LATE -> "반납 연체"; case DAMAGE -> "기기 훼손"; })+" 경고가 부여되었습니다.",RelatedType.WARNING,result.getId());
   reconcile(user,at);
   return result;
  }

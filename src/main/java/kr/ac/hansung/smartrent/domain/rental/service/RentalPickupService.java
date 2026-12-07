@@ -56,7 +56,7 @@ public class RentalPickupService {
   }
   r.pickup(unit.getId(),now,checked);
   notifications.notify(r.getUserId(),NotificationKind.PICKUP,"대여 시작","기자재 수령이 처리되었습니다.",RelatedType.RENTAL,id);
-  audit.record("PICKUP","대여 "+id+": RESERVED -> RENTING, 기기 "+unit.getId(),actor);
+  audit.record("PICKUP","대여 "+id+"번 수령 완료, 기기 "+unit.getId()+"번",actor);
   return reader.response(r);
  }
  public void ensureOperating(EquipmentModel model,LocalDateTime at) {

@@ -23,16 +23,18 @@ class RentalReturnApiTest extends RentalSupport {
    .contentType(MediaType.APPLICATION_JSON).content("{\"unitCode\":\""+code+"\",\"condition\":\""+condition+"\"}"))
    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("RETURNED"));
  }
- @Test void B2_08_01_RET_01_no_duplicate_late() throws Exception {
+ @Test void B2_22_B2_08_01_RET_01_no_duplicate_late() throws Exception {
   var m=model("17"); var r=record(m,student(),RentalStatus.RENTING,"10:00","12:00");
   at("2026-10-07T12:01:00+09:00"); judgments.processModel(m.getId());
   at("2026-10-07T12:05:00+09:00"); returned(r,"NORMAL");
   assertThat(warnings.count(student())).isEqualTo(1); assertThat(r.getReturnedAt()).isEqualTo(time("12:05"));
+  assertThat(em.createQuery("select a.detail from AuditLog a where a.action='RETURN'",String.class).getSingleResult()).isEqualTo("대여 "+r.getId()+"번 반납 완료(정상) 2026.10.07 12:05");
  }
- @Test void B2_08_02_RET_02_reported_no_damage_warning() throws Exception {
+ @Test void B2_22_B2_08_02_RET_02_reported_no_damage_warning() throws Exception {
   var m=model("17"); var r=record(m,student(),RentalStatus.RENTING,"09:30","12:00");
   em.createQuery("update Rental r set r.brokenReported=true where r.id=:id").setParameter("id",r.getId()).executeUpdate(); em.refresh(r);
   at("2026-10-07T11:00:00+09:00"); returned(r,"DAMAGED"); assertThat(warnings.count(student())).isZero();
+  assertThat(em.createQuery("select a.detail from AuditLog a where a.action='RETURN'",String.class).getSingleResult()).isEqualTo("대여 "+r.getId()+"번 반납 완료(파손) 2026.10.07 11:00");
   var otherRental=record(model("1"),other(),RentalStatus.RENTING,"10:00","12:00");
   returned(otherRental,"DAMAGED"); assertThat(warnings.count(other())).isEqualTo(1);
  }

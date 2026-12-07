@@ -19,12 +19,13 @@ class RentalCorrectionApiTest extends RentalSupport {
    .header("Authorization",adminToken()).contentType(MediaType.APPLICATION_JSON).content(body))
    .andExpect(status().is(status));
  }
- @Test void B2_11_01_no_show_correction_only_own_warning() throws Exception {
+ @Test void B2_22_B2_11_01_no_show_correction_only_own_warning() throws Exception {
   var m=model("17"); var r=record(m,student(),RentalStatus.NO_SHOW,"10:00","12:00");
   var linked=record(m,student(),RentalStatus.CANCELLED,"15:00","16:00"); warnings.give(r,WarningKind.NO_SHOW,time("10:10"));
   post(r,"correct-no-show","{\"unitCode\":\""+unit(m).getCode()+"\",\"actualPickedAt\":\"2026-10-07T10:05:00+09:00\"}",200);
   assertThat(r.getStatus()).isEqualTo(RentalStatus.RENTING); assertThat(warnings.count(student())).isZero();
   assertThat(linked.getStatus()).isEqualTo(RentalStatus.CANCELLED);
+  assertThat(em.createQuery("select a.detail from AuditLog a where a.action='NO_SHOW_CORRECTION'",String.class).getSingleResult()).isEqualTo("대여 "+r.getId()+"번 미수령을 대여 중으로 정정, 수령 시각 2026.10.07 10:05");
  }
  @Test void B2_11_02_future_pickup_invalid() throws Exception {
   var m=model("17"); var r=record(m,student(),RentalStatus.NO_SHOW,"10:00","15:00");
@@ -34,16 +35,18 @@ class RentalCorrectionApiTest extends RentalSupport {
   var r=record(model("17"),student(),RentalStatus.RENTING,"10:00","12:00"); r.returnAt(time("12:05"),ReturnCondition.NORMAL);
   warnings.give(r,WarningKind.LATE,time("12:00")); return r;
  }
- @Test void B2_11_03_04_return_correction_revoke_and_restore() throws Exception {
+ @Test void B2_22_B2_11_03_04_return_correction_revoke_and_restore() throws Exception {
   var r=returned();
   post(r,"correct-return","{\"actualReturnedAt\":\"2026-10-07T11:55:00+09:00\"}",200); assertThat(warnings.count(student())).isZero();
+  assertThat(em.createQuery("select a.detail from AuditLog a where a.action='RETURN_CORRECTION'",String.class).getSingleResult()).isEqualTo("대여 "+r.getId()+"번 반납 시각 정정: 2026.10.07 12:05 → 2026.10.07 11:55");
   post(r,"correct-return","{\"actualReturnedAt\":\"2026-10-07T12:10:00+09:00\"}",200); assertThat(warnings.count(student())).isEqualTo(1);
  }
- @Test void B2_11_05_unreported_damage() throws Exception {
+ @Test void B2_22_B2_11_05_unreported_damage() throws Exception {
   var r=record(model("17"),student(),RentalStatus.RENTING,"10:00","12:00"); r.returnAt(time("11:00"),ReturnCondition.NORMAL);
   post(r,"damage-discovered","{\"note\":\"렌즈 파손\"}",200);
   assertThat(warnings.count(student())).isEqualTo(1); assertThat(em.find(EquipmentUnit.class,r.getUnitId()).getCondition()).isEqualTo(UnitCondition.DAMAGED);
   assertThat(r.getDamageDiscoveredAt()).isEqualTo(time("13:00"));
+  assertThat(em.createQuery("select a.detail from AuditLog a where a.action='DAMAGE_DISCOVERY'",String.class).getSingleResult()).isEqualTo("대여 "+r.getId()+"번 기기 "+r.getUnitId()+"번 상태 정정: 정상 → 파손, 파손 발견 시각 2026.10.07 13:00");
  }
  @Test void B2_11_manual_revoke_not_reinstated_by_reason_text() throws Exception {
   var r=returned();

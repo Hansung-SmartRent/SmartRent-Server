@@ -30,6 +30,6 @@ public class RentalCancelService {
   if(rental.getStatus()!=RentalStatus.RESERVED || (!admin && !rental.getStartAt().isAfter(LocalDateTime.now(clock))))
    throw new BusinessException(ErrorCode.NOT_CANCELLABLE);
   cancel(rental,reason);
-  if(admin) audit.record("CANCEL","대여 "+id+": RESERVED -> CANCELLED, "+reason,actor);
+  if(admin) audit.record("CANCEL","대여 "+id+"번 예약 취소: "+reason,actor);
  }
 }
