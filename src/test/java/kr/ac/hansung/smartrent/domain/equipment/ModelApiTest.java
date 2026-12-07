@@ -138,9 +138,9 @@ class ModelApiTest {
 
 	@Test
 	void B1_10_3_카테고리로_거르면_그_카테고리만_나온다() throws Exception {
-		JsonNode list = data("/api/v1/models?category=3D 프린터");
+		JsonNode list = data("/api/v1/models?category=3D 프린터·스캐너");
 		assertThat(list).isNotEmpty();
-		assertThat(list).extracting(n -> n.get("category").asString()).containsOnly("3D 프린터");
+		assertThat(list).extracting(n -> n.get("category").asString()).containsOnly("3D 프린터·스캐너");
 	}
 
 	@Test
