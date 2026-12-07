@@ -7979,8 +7979,27 @@ components:
           type: string
           maxLength: 200
           minLength: 1
-          description: 사용 목적
+          description: 학생이 지금 보낸 말(사용 목적·질문·인사 등)
           example: 동아리 행사 영상을 360도로 찍고 싶어요
+        history:
+          type: array
+          maxItems: 10
+          description: 최근 대화(오래된 것부터, 선택, B1-31). 서버에 저장하지 않음
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+                enum:
+                - user
+                - assistant
+              text:
+                type: string
+                minLength: 1
+                maxLength: 1000
+            required:
+            - role
+            - text
       required:
       - purpose
     Recommendation:
@@ -8005,7 +8024,12 @@ components:
           type: boolean
           description: 설정된 Gemini 모델 ID를 실제 호출로 확인했는지(검증 전이면 false)
           example: false
-      description: 대여 가능 여부는 넣지 않음(기획안 10장)
+        message:
+          type: string
+          nullable: true
+          description: 도우미가 쓴 답(B1-31). AI가 꺼져 있거나 답에 없으면 null
+          example: 360도 영상이면 Insta360 EVO가 잘 맞아요.
+      description: 도우미의 답과 추천 기자재(최대 3개). 지금 빌릴 수 있는 대수는 답 문장에만 참고로 쓰고 예약은 앱에서 확인
     Stats:
       type: object
       properties:

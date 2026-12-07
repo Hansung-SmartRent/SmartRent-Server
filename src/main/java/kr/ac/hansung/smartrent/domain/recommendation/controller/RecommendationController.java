@@ -26,6 +26,6 @@ public class RecommendationController {
 	@Operation(summary = "AI 기자재 추천")
 	@PostMapping
 	public ApiResponse<RecommendationResponse> recommend(@Valid @RequestBody RecommendRequest request) {
-		return ApiResponse.ok(recommendationService.recommend(CurrentUser.id(), request.purpose()));
+		return ApiResponse.ok(recommendationService.recommend(CurrentUser.id(), request.purpose(), request.historyOrEmpty()));
 	}
 }
