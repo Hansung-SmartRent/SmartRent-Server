@@ -79,6 +79,9 @@ public class ReservationService {
   notifications.notify(userId,NotificationKind.BOOKING,"예약 완료","예약이 완료되었습니다.",RelatedType.RENTAL,result.getFirst().getId());
   return new Result(app.getId(),result.stream().map(reader::response).toList());
  }
+ /** 빌릴 수 있는 학생인지 검사. 막힐 때 던지는 BusinessException으로 같이 묶인 트랜잭션을 '되돌리기'로 표시하지 않는다
+  (현장 대여 options처럼 예외를 잡아 이유를 안내하는 곳에서 커밋 때 UnexpectedRollbackException → 500이 나던 문제, 12/8) */
+ @Transactional(readOnly=true,noRollbackFor=BusinessException.class)
  public void checkStudent(Long userId,EquipmentModel model) {
   var now=LocalDateTime.now(clock);
   if(em.createQuery("select count(r) from Rental r where r.userId=:id and r.status=:status and r.endAt<:now",Long.class)
