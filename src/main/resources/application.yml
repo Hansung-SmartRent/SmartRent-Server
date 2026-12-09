@@ -42,6 +42,9 @@ server:
   port: ${SERVER_PORT:8080}
 
 smartrent:
+  auth:
+    # 가입·인증에 허용할 학교 이메일 도메인(쉼표로 구분). 학교마다 서버를 따로 둘 때 그 학교 도메인으로 바꿈
+    allowed-email-domains: ${SCHOOL_EMAIL_DOMAINS:hansung.ac.kr,hansung.kr,hansung.edu}
   fcm:
     enabled: ${FCM_ENABLED:false}
     credentials-path: ${FCM_CREDENTIALS_PATH:}
