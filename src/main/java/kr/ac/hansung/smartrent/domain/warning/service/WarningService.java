@@ -40,7 +40,8 @@ public class WarningService implements ActiveWarningCounter {
    if(!same.isEmpty()) return same.getFirst();
   }
   var result=warnings.save(Warning.builder().userId(user.getId()).rentalId(rental.getId()).kind(kind).createdAt(at).build());
-  notifications.notify(user.getId(),NotificationKind.WARNING,"경고 안내",(switch(kind) { case NO_SHOW -> "예약 미수령"; case LATE -> "반납 연체"; case DAMAGE -> "기기 훼손"; })+" 경고가 부여되었습니다.",RelatedType.WARNING,result.getId());
+  // 경고가 여러 건일 때 어느 기자재의 경고인지 알 수 있게 모델 이름을 앞에 붙인다
+  notifications.notify(user.getId(),NotificationKind.WARNING,"경고 안내",withModel(rental,label(kind)+" 경고가 부여되었습니다."),RelatedType.WARNING,result.getId());
   reconcile(user,at);
   return result;
  }
@@ -55,7 +56,7 @@ public class WarningService implements ActiveWarningCounter {
    user.changeSuspension(null,true,false);
    for(var r:held) {
     r.requireReturn(true);
-    notifications.notify(user.getId(),NotificationKind.RETURN_REQUIRED,"즉시 반납 요망","보유 중인 기자재를 반납해 주세요.",RelatedType.RENTAL,r.getId());
+    notifications.notify(user.getId(),NotificationKind.RETURN_REQUIRED,"즉시 반납 요망","보유 중인 "+withModel(r,"기자재를 반납해 주세요."),RelatedType.RENTAL,r.getId());
    }
   }
   em.createQuery("select r from Rental r where r.userId=:id and r.status=:status order by r.modelId,r.id",Rental.class)
@@ -69,7 +70,8 @@ public class WarningService implements ActiveWarningCounter {
   if(!w.active(LocalDateTime.now(clock))) throw new BusinessException(ErrorCode.WARNING_NOT_ACTIVE);
   w.revoke(LocalDateTime.now(clock),reason);
   reconcile(user,LocalDateTime.now(clock));
-  notifications.notify(user.getId(),NotificationKind.WARNING,"경고 취소",reason,RelatedType.WARNING,id);
+  var rental=w.getRentalId()==null?null:em.find(Rental.class,w.getRentalId());
+  notifications.notify(user.getId(),NotificationKind.WARNING,"경고 취소",withModel(rental,label(w.getKind())+" 경고가 취소되었습니다. 사유: "+reason),RelatedType.WARNING,id);
   audit.record("WARNING_REVOKE","경고 "+id+": 유효 -> 취소, "+reason,actor);
  }
  public void revokeForCorrection(Rental r,WarningKind kind) {
@@ -104,6 +106,14 @@ public class WarningService implements ActiveWarningCounter {
    warnings.findByUserIdOrderByCreatedAtDescIdDesc(user.getId()).stream().filter(w->w.active(until.minusNanos(1))).forEach(w->w.expire(until));
    user.changeSuspension(null,false,false);
   }
+ }
+ private static String label(WarningKind kind) {
+  return switch(kind) { case NO_SHOW -> "예약 미수령"; case LATE -> "반납 연체"; case DAMAGE -> "기기 훼손"; };
+ }
+ // 알림 본문 앞에 대여한 모델 이름을 붙인다. 대여나 모델을 찾지 못하면 본문만 쓴다
+ private String withModel(Rental rental,String body) {
+  var model=rental==null?null:em.find(EquipmentModel.class,rental.getModelId());
+  return model==null?body:model.getName()+" "+body;
  }
  private List<Rental> held(Long userId) {
   return em.createQuery("select r from Rental r where r.userId=:id and r.status=:status",Rental.class)

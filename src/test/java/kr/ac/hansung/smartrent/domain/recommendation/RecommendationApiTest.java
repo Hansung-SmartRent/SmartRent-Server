@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 
 import kr.ac.hansung.smartrent.TestcontainersConfiguration;
 import kr.ac.hansung.smartrent.domain.equipment.entity.EquipmentModel;
+import kr.ac.hansung.smartrent.domain.equipment.entity.RentalType;
 import kr.ac.hansung.smartrent.domain.equipment.repository.EquipmentModelRepository;
 import kr.ac.hansung.smartrent.domain.recommendation.client.AiClient;
 import kr.ac.hansung.smartrent.domain.recommendation.entity.RecommendationLog;
@@ -200,6 +201,19 @@ class RecommendationApiTest {
 		assertThat(prompt).contains("기자재 찾기 도우미 안내서").contains("# 운영일").contains("\"availableNow\"")
 			.contains("\"location\"").contains("# 학생 상태").contains("\"activeWarnings\"").contains("\"rentals\"")
 			.contains("2026-10-07");
+	}
+
+	@Test
+	void B1_31_1_장기_대여_받는_곳과_연락처를_넘기고_첫_답에서_바로_말하라고_안내한다() throws Exception {
+		recommend("노트북 장기로 빌리고 싶은데 어떻게 해?").andExpect(status().isOk());
+		String prompt = ai.prompts.getFirst();
+		EquipmentModel longTerm = models.findAllByArchivedFalseOrderByIdAsc().stream()
+			.filter(m -> m.getRentalType() == RentalType.LONG_TERM && m.getLocation() != null && m.getContact() != null)
+			.findFirst().orElseThrow();
+		assertThat(prompt).contains("\"location\":\"" + longTerm.getLocation() + "\"")
+			.contains("\"contact\":\"" + longTerm.getContact() + "\"")
+			.contains("첫 답에서 그 값을 그대로 말한다")
+			.doesNotContain("받는 곳은 기자재 정보의 장소를 확인해 주세요");
 	}
 
 	@Test

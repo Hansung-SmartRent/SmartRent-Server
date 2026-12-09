@@ -17,6 +17,10 @@ public class NotificationPushListener {
  public void created(NotificationService.NotificationCreated event) {
   var kind=event.notification().kind();
   boolean required=kind==NotificationKind.DUE || kind==NotificationKind.RETURN_REQUIRED || kind==NotificationKind.CANCEL;
+  // 상태가 바뀌는 순간을 바로 알 수 있게 휴대폰으로도 보낸다: 학생에게 대여 시작·반납 완료·문의 답변, 관리자에게 파손 신고·새 문의
+  boolean instant=kind==NotificationKind.PICKUP || kind==NotificationKind.RETURN || kind==NotificationKind.RESPONSE
+   || kind==NotificationKind.DAMAGE || kind==NotificationKind.REQUEST;
+  required=required || instant;
   boolean noShow=kind==NotificationKind.WARNING && event.notification().relatedType()==kr.ac.hansung.smartrent.domain.notification.entity.RelatedType.WARNING
    && warnings.findById(event.notification().relatedId()).map(w->w.getKind()==kr.ac.hansung.smartrent.domain.warning.entity.WarningKind.NO_SHOW && w.getRevokedAt()==null).orElse(false);
   if(!required && !noShow) return;
