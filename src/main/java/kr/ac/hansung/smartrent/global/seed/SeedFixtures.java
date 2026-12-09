@@ -16,7 +16,7 @@ final class SeedFixtures {
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	record Model(String key, String source, String exampleFor, String siteNumber, String category, String name,
-		String manufacturer, String purchaseYear, String purpose, String rentalType, boolean multiDay,
+		String manufacturer, String purchaseYear, String purpose, String spec, String rentalType, boolean multiDay,
 		Integer maxRentalDays, Integer maxRentalMinutes, boolean carryOut, String location, String contact,
 		String openTime, String closeTime, int intervalMinutes, String guide, List<Unit> units) {
 	}

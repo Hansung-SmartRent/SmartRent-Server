@@ -60,6 +60,7 @@ public class AdminModelService {
 			.manufacturer(blankToNull(request.manufacturer()))
 			.purchaseYear(blankToNull(request.purchaseYear()))
 			.purpose(blankToNull(request.purpose()))
+			.spec(blankToNull(request.spec()))
 			.rentalType(request.rentalType())
 			.multiDay(request.multiDay())
 			.maxRentalDays(request.maxRentalDays())
@@ -91,6 +92,7 @@ public class AdminModelService {
 		diff(changes, "manufacturer", model.getManufacturer(), blankToNull(request.manufacturer()));
 		diff(changes, "purchaseYear", model.getPurchaseYear(), blankToNull(request.purchaseYear()));
 		diff(changes, "purpose", model.getPurpose(), blankToNull(request.purpose()));
+		diff(changes, "spec", model.getSpec(), blankToNull(request.spec()));
 		diff(changes, "rentalType", model.getRentalType(), request.rentalType());
 		diff(changes, "multiDay", model.isMultiDay(), request.multiDay());
 		diff(changes, "maxRentalDays", model.getMaxRentalDays(), request.maxRentalDays());
@@ -104,7 +106,7 @@ public class AdminModelService {
 		boolean hoursChanged = !model.getOpenTime().equals(times.open()) || !model.getCloseTime().equals(times.close());
 
 		model.update(request.category().trim(), name, blankToNull(request.manufacturer()),
-			blankToNull(request.purchaseYear()), blankToNull(request.purpose()), request.rentalType(), request.multiDay(),
+			blankToNull(request.purchaseYear()), blankToNull(request.purpose()), blankToNull(request.spec()), request.rentalType(), request.multiDay(),
 			request.maxRentalDays(), request.maxRentalMinutes(), request.carryOut(), request.location().trim(),
 			blankToNull(request.contact()), times.open(), times.close(), request.intervalMinutes(),
 			blankToNull(request.guide()));

@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 
 import kr.ac.hansung.smartrent.TestcontainersConfiguration;
 import kr.ac.hansung.smartrent.domain.equipment.entity.EquipmentModel;
+import kr.ac.hansung.smartrent.domain.equipment.entity.RentalType;
 import kr.ac.hansung.smartrent.domain.equipment.repository.EquipmentModelRepository;
 import kr.ac.hansung.smartrent.domain.recommendation.client.AiClient;
 import kr.ac.hansung.smartrent.domain.recommendation.entity.RecommendationLog;
@@ -33,6 +34,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -91,6 +93,8 @@ class RecommendationApiTest {
 	RecommendationLogRepository logs;
 	@Autowired
 	FakeAi ai;
+	@Autowired
+	JdbcTemplate jdbc;
 
 	@BeforeEach
 	void reset() {
@@ -203,6 +207,19 @@ class RecommendationApiTest {
 	}
 
 	@Test
+	void B1_31_1_장기_대여_받는_곳과_연락처를_넘기고_첫_답에서_바로_말하라고_안내한다() throws Exception {
+		recommend("노트북 장기로 빌리고 싶은데 어떻게 해?").andExpect(status().isOk());
+		String prompt = ai.prompts.getFirst();
+		EquipmentModel longTerm = models.findAllByArchivedFalseOrderByIdAsc().stream()
+			.filter(m -> m.getRentalType() == RentalType.LONG_TERM && m.getLocation() != null && m.getContact() != null)
+			.findFirst().orElseThrow();
+		assertThat(prompt).contains("\"location\":\"" + longTerm.getLocation() + "\"")
+			.contains("\"contact\":\"" + longTerm.getContact() + "\"")
+			.contains("첫 답에서 그 값을 그대로 말한다")
+			.doesNotContain("받는 곳은 기자재 정보의 장소를 확인해 주세요");
+	}
+
+	@Test
 	void B1_31_2_도우미가_쓴_답을_message로_돌려준다() throws Exception {
 		long id = insta().getId();
 		ai.answer = () -> "{\"message\":\"360도 영상이면 이게 좋아요.\",\"items\":[{\"modelId\":" + id + ",\"reason\":\"한 번에 찍어요\"}]}";
@@ -240,5 +257,45 @@ class RecommendationApiTest {
 	void B1_21_로그인하지_않으면_401() throws Exception {
 		mvc.perform(post("/api/v1/recommendations").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"purpose\":\"" + PURPOSE + "\"}")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void SPEC_5_사양이_등록된_모델은_지시문에_spec을_넘기고_없는_모델은_spec_칸이_없다() throws Exception {
+		EquipmentModel insta = insta();
+		String spec = "5.7K 360도 영상, 113g";
+		jdbc.update("UPDATE equipment_models SET spec = ? WHERE id = ?", spec, insta.getId());
+		try {
+			recommend(PURPOSE).andExpect(status().isOk());
+			String prompt = ai.prompts.getFirst();
+			assertThat(prompt).contains("\"spec\":\"" + spec + "\"")
+				.contains("spec에 값이 있으면 그 값을 등록된 사양으로 그대로 말하고 추측이라고 하지 않는다");
+			// spec 칸은 사양이 등록된 모델 수만큼만 나옴
+			assertThat(prompt.split("\"spec\":", -1)).hasSize(withSpec() + 1);
+		}
+		finally {
+			jdbc.update("UPDATE equipment_models SET spec = ? WHERE id = ?", insta.getSpec(), insta.getId());
+		}
+	}
+
+	@Test
+	void SPEC_5_사양이_없는_모델은_지시문에_spec_칸을_넣지_않고_추측_규칙은_그대로() throws Exception {
+		EquipmentModel insta = insta();
+		String before = insta.getSpec();
+		jdbc.update("UPDATE equipment_models SET spec = NULL WHERE id = ?", insta.getId());
+		try {
+			recommend(PURPOSE).andExpect(status().isOk());
+			String prompt = ai.prompts.getFirst();
+			assertThat(prompt.split("\"spec\":", -1)).hasSize(withSpec() + 1);
+			assertThat(prompt).contains("spec이 없을 때만").contains("추측이라는 것을 반드시 밝히고");
+		}
+		finally {
+			jdbc.update("UPDATE equipment_models SET spec = ? WHERE id = ?", before, insta.getId());
+		}
+	}
+
+	/** 운영 중인 모델 가운데 사양이 등록된 수 */
+	private int withSpec() {
+		return jdbc.queryForObject("SELECT COUNT(*) FROM equipment_models WHERE archived = FALSE AND spec IS NOT NULL",
+			Integer.class);
 	}
 }

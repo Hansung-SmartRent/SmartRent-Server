@@ -72,6 +72,9 @@ public class AssistantContext {
 			row.put("name", m.getName());
 			row.put("category", m.getCategory());
 			row.put("purpose", m.getPurpose());
+			if (m.getSpec() != null) {
+				row.put("spec", m.getSpec());
+			}
 			row.put("rental", m.getRentalType() == RentalType.LONG_TERM ? "장기 대여(6개월)"
 				: m.isMultiDay() ? "여러 날 대여 가능" : "당일 대여");
 			if (m.getMaxRentalMinutes() != null) {

@@ -71,6 +71,10 @@ public class EquipmentModel extends BaseTimeEntity {
 	@Column(name = "purpose", nullable = true, length = 200)
 	private String purpose;
 
+	/** 사양(화면 크기·무게·해상도 등). 등록하지 않았으면 null */
+	@Column(name = "spec", nullable = true, length = 300)
+	private String spec;
+
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(name = "rental_type", nullable = false, length = 10)
@@ -111,7 +115,7 @@ public class EquipmentModel extends BaseTimeEntity {
 
 	/** 관리자 모델 수정(B1-17). 운영 중이면 name_key도 새 이름으로, 운영 종료 모델은 비워 둠 */
 	public void update(String category, String name, String manufacturer, String purchaseYear, String purpose,
-		RentalType rentalType, boolean multiDay, Integer maxRentalDays, Integer maxRentalMinutes, boolean carryOut,
+		String spec, RentalType rentalType, boolean multiDay, Integer maxRentalDays, Integer maxRentalMinutes, boolean carryOut,
 		String location, String contact, LocalTime openTime, LocalTime closeTime, int intervalMinutes, String guide) {
 		this.category = category;
 		this.name = name;
@@ -119,6 +123,7 @@ public class EquipmentModel extends BaseTimeEntity {
 		this.manufacturer = manufacturer;
 		this.purchaseYear = purchaseYear;
 		this.purpose = purpose;
+		this.spec = spec;
 		this.rentalType = rentalType;
 		this.multiDay = multiDay;
 		this.maxRentalDays = maxRentalDays;

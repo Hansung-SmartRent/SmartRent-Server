@@ -11,7 +11,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 class WalkInApiTest extends RentalSupport {
  @Autowired WalkInService walk;
- @BeforeEach void clean() { clearRentals(); at("2026-10-07T10:05:00+09:00"); }
+ @Autowired org.springframework.transaction.PlatformTransactionManager txm;
+ @BeforeEach void clean() { inTx(this::clearRentals); at("2026-10-07T10:05:00+09:00"); }
+ void inTx(Runnable work) {
+  if(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) { work.run(); return; }
+  new org.springframework.transaction.support.TransactionTemplate(txm).executeWithoutResult(status -> work.run());
+ }
  void error(String key,String end,String code) throws Exception {
   var m=model(key);
   mvc.perform(post("/api/v1/admin/walk-ins").header("Authorization",adminToken()).contentType(MediaType.APPLICATION_JSON)
@@ -29,6 +34,17 @@ class WalkInApiTest extends RentalSupport {
  @Test void B2_07_03_same_kind_active() throws Exception {
   record(model("17"),student(),RentalStatus.RESERVED,"15:00","16:00");
   error("17","2026-10-07T12:00:00","SAME_KIND_ACTIVE");
+ }
+ /** 시험용 트랜잭션 없이 실제 요청처럼: 연체 중인 학생이면 500 대신 이유를 돌려준다(12/8 가서버에서 '일시적인 오류'로 보이던 문제) */
+ @Test @org.springframework.transaction.annotation.Transactional(propagation=org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+ void B2_07_03b_late_student_options_explain_instead_of_500() throws Exception {
+  try {
+   inTx(() -> record(model("28"),student(),RentalStatus.RENTING,"08:00","09:00"));
+   var m=model("17");
+   mvc.perform(get("/api/v1/admin/walk-ins/options").header("Authorization",adminToken()).param("studentNumber","2499001").param("modelId",String.valueOf(m.getId())))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.eligible").value(false))
+    .andExpect(jsonPath("$.data.blockReason").value(kr.ac.hansung.smartrent.global.exception.ErrorCode.LATE_RENTAL_EXISTS.getMessage()));
+  } finally { inTx(this::clearRentals); }
  }
  @Test void B2_07_04_PICK_02_professor_required() throws Exception { error("30","2027-04-07T17:00:00","PROFESSOR_MAIL_REQUIRED"); }
  @Test void B2_07_05_outside_hours() throws Exception {

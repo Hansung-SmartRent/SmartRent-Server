@@ -28,7 +28,10 @@ public class FcmConfig {
   public Result send(String token, kr.ac.hansung.smartrent.domain.notification.dto.NotificationResponse n) {
    var builder=Message.builder().setToken(token)
     .setNotification(com.google.firebase.messaging.Notification.builder().setTitle(n.title()).setBody(n.body()).build())
-    .putData("kind",n.kind().name());
+    .putData("kind",n.kind().name())
+    // 안드로이드: 앱의 'default' 채널(중요도 높음)로 보내 화면 위에 바로 내려오게 한다
+    .setAndroidConfig(AndroidConfig.builder().setPriority(AndroidConfig.Priority.HIGH)
+     .setNotification(AndroidNotification.builder().setChannelId("default").build()).build());
    if(n.relatedType()!=null) builder.putData("relatedType",n.relatedType().name()).putData("relatedId",n.relatedId().toString());
    try { FirebaseMessaging.getInstance(app).send(builder.build()); return Result.SENT; }
    catch(FirebaseMessagingException ex) {
