@@ -13,7 +13,7 @@ import kr.ac.hansung.smartrent.domain.rental.calculation.RentalCalendar;
 
 /** openapi.yaml AdminModelDetail: ModelDetail + 개별 기기(지금 대여 중인지 포함)·운영 종료 여부·기본 운영 시간 */
 public record AdminModelDetailResponse(Long id, String category, String name, String manufacturer, String purchaseYear,
-	String purpose, RentalType rentalType, boolean multiDay, Integer maxRentalDays, Integer maxRentalMinutes,
+	String purpose, String spec, RentalType rentalType, boolean multiDay, Integer maxRentalDays, Integer maxRentalMinutes,
 	boolean carryOut, String location, String contact, ModelDetailResponse.Hours todayHours, int intervalMinutes,
 	String guide, List<String> imageUrls, long normalUnits, long availableNow, ModelSource source, List<Unit> units,
 	boolean archived, String openTime, String closeTime) {
@@ -30,7 +30,7 @@ public record AdminModelDetailResponse(Long id, String category, String name, St
 	public static AdminModelDetailResponse of(EquipmentModel m, RentalCalendar.Hours today, List<String> imageUrls,
 		List<EquipmentUnit> units, Set<Long> inUseUnits, long availableNow) {
 		return new AdminModelDetailResponse(m.getId(), m.getCategory(), m.getName(), m.getManufacturer(),
-			m.getPurchaseYear(), m.getPurpose(), m.getRentalType(), m.isMultiDay(), m.getMaxRentalDays(),
+			m.getPurchaseYear(), m.getPurpose(), m.getSpec(), m.getRentalType(), m.isMultiDay(), m.getMaxRentalDays(),
 			m.getMaxRentalMinutes(), m.isCarryOut(), m.getLocation(), m.getContact(),
 			today == null ? null : new ModelDetailResponse.Hours(today.open().format(HM), today.close().format(HM)),
 			m.getIntervalMinutes(), m.getGuide(), imageUrls,

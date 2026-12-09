@@ -221,4 +221,85 @@ class AdminModelApiTest extends RentalSupport {
 		create(body("간격 시험").replace("\"intervalMinutes\":60", "\"intervalMinutes\":45"))
 			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
 	}
+
+	/** 사양(spec) 칸만 더한 요청. specJson은 JSON 값 그대로("\"글자\"" 또는 null) */
+	private static String bodyWithSpec(String name, String specJson) {
+		String json = body(name);
+		return json.substring(0, json.length() - 1) + ",\"spec\":" + specJson + "}";
+	}
+
+	private static Long idOf(String json) {
+		return Long.valueOf(json.replaceAll(".*\"id\":(\\d+).*", "$1"));
+	}
+
+	@Test
+	void SPEC_1_관리자가_추가_수정한_사양이_관리자_상세와_학생_상세에_나온다() throws Exception {
+		String created = create(bodyWithSpec("사양 시험 모니터", "\"16인치, 2560x1600, 670g\"")).andExpect(status().isCreated())
+			.andExpect(jsonPath("$.data.spec").value("16인치, 2560x1600, 670g"))
+			.andReturn().getResponse().getContentAsString();
+		Long id = idOf(created);
+
+		update(id, bodyWithSpec("사양 시험 모니터", "\"  15.6인치, 1920x1080  \"")).andExpect(status().isOk());
+		em.flush();
+		em.clear();
+
+		assertThat(em.find(EquipmentModel.class, id).getSpec()).isEqualTo("15.6인치, 1920x1080");
+		assertThat(auditDetails("MODEL_EDIT").get(0)).contains("spec 16인치, 2560x1600, 670g -> 15.6인치, 1920x1080");
+		mvc.perform(get("/api/v1/admin/models/" + id).header("Authorization", adminToken()))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.data.spec").value("15.6인치, 1920x1080"));
+		mvc.perform(get("/api/v1/models/" + id).header("Authorization", studentToken()))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.data.spec").value("15.6인치, 1920x1080"));
+	}
+
+	@Test
+	void SPEC_2_사양_301자는_400_VALIDATION_ERROR_300자는_저장() throws Exception {
+		create(bodyWithSpec("사양 길이 시험 A", "\"" + "가".repeat(301) + "\"")).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
+			.andExpect(jsonPath("$.data[0].field").value("spec"));
+		create(bodyWithSpec("사양 길이 시험 A", "\"" + "가".repeat(300) + "\"")).andExpect(status().isCreated())
+			.andExpect(jsonPath("$.data.spec").value("가".repeat(300)));
+
+		EquipmentModel m = model("29");
+		String before = m.getSpec();
+		update(m.getId(), bodyWithSpec(m.getName(), "\"" + "가".repeat(301) + "\"")).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
+		em.refresh(m);
+		assertThat(m.getSpec()).isEqualTo(before);
+	}
+
+	@Test
+	void SPEC_3_사양을_공백만_보내거나_빼면_null로_저장() throws Exception {
+		String created = create(bodyWithSpec("사양 공백 시험", "\"   \"")).andExpect(status().isCreated())
+			.andExpect(jsonPath("$.data", org.hamcrest.Matchers.hasKey("spec")))
+			.andExpect(jsonPath("$.data.spec").value(org.hamcrest.Matchers.nullValue()))
+			.andReturn().getResponse().getContentAsString();
+		Long id = idOf(created);
+
+		update(id, bodyWithSpec("사양 공백 시험", "\"12인치\"")).andExpect(status().isOk());
+		em.flush();
+		em.clear();
+		assertThat(em.find(EquipmentModel.class, id).getSpec()).isEqualTo("12인치");
+
+		// spec 칸을 아예 빼고 수정하면 지워짐(PUT은 전체를 바꿈)
+		update(id, body("사양 공백 시험")).andExpect(status().isOk());
+		em.flush();
+		em.clear();
+		assertThat(em.find(EquipmentModel.class, id).getSpec()).isNull();
+	}
+
+	@Test
+	void SPEC_4_사양을_등록하지_않은_모델은_상세에서_spec이_null() throws Exception {
+		EquipmentModel m = model("29");
+		em.createQuery("update EquipmentModel m set m.spec = null where m.id = :id").setParameter("id", m.getId())
+			.executeUpdate();
+		em.clear();
+		mvc.perform(get("/api/v1/models/" + m.getId()).header("Authorization", studentToken()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data", org.hamcrest.Matchers.hasKey("spec")))
+			.andExpect(jsonPath("$.data.spec").value(org.hamcrest.Matchers.nullValue()));
+		mvc.perform(get("/api/v1/admin/models/" + m.getId()).header("Authorization", adminToken()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data", org.hamcrest.Matchers.hasKey("spec")))
+			.andExpect(jsonPath("$.data.spec").value(org.hamcrest.Matchers.nullValue()));
+	}
 }

@@ -205,6 +205,7 @@ public class SeedService {
 				.manufacturer(m.manufacturer())
 				.purchaseYear(m.purchaseYear())
 				.purpose(m.purpose())
+				.spec(m.spec() == null || m.spec().isBlank() ? null : m.spec().trim())
 				.rentalType(RentalType.valueOf(m.rentalType()))
 				.multiDay(m.multiDay())
 				.maxRentalDays(m.maxRentalDays())
