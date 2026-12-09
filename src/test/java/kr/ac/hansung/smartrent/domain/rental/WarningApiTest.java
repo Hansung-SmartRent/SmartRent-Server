@@ -13,10 +13,21 @@ class WarningApiTest extends RentalSupport {
  @Autowired WarningService warnings;
  @BeforeEach void clean() { clearRentals(); }
  @Test void B2_22_warning_messages_are_korean() {
-  var r=record(model("17"),student(),RentalStatus.RETURNED,"07:00","08:00");
+  var m=model("17");
+  var r=record(m,student(),RentalStatus.RETURNED,"07:00","08:00");
   for(var kind:WarningKind.values()) warnings.give(r,kind,time("08:00"));
+  // 경고 알림이 여러 건이어도 어느 기자재 경고인지 알 수 있게 본문 앞에 모델 이름이 붙는다
   assertThat(em.createQuery("select n.body from Notification n where n.kind=kr.ac.hansung.smartrent.domain.notification.entity.NotificationKind.WARNING",String.class).getResultList())
-   .contains("예약 미수령 경고가 부여되었습니다.","반납 연체 경고가 부여되었습니다.","기기 훼손 경고가 부여되었습니다.");
+   .contains(m.getName()+" 예약 미수령 경고가 부여되었습니다.",m.getName()+" 반납 연체 경고가 부여되었습니다.",m.getName()+" 기기 훼손 경고가 부여되었습니다.");
+ }
+ @Test void warning_revoke_and_return_required_messages_name_model() {
+  var m=model("17");
+  var w=third(true);
+  var bodies=em.createQuery("select n.body from Notification n where n.kind=kr.ac.hansung.smartrent.domain.notification.entity.NotificationKind.RETURN_REQUIRED",String.class).getResultList();
+  assertThat(bodies).contains("보유 중인 "+m.getName()+" 기자재를 반납해 주세요.");
+  warnings.revoke(w.getId(),"오판정",admin());
+  assertThat(em.createQuery("select n.body from Notification n where n.title='경고 취소'",String.class).getResultList())
+   .contains(m.getName()+" 반납 연체 경고가 취소되었습니다. 사유: 오판정");
  }
  Warning third(boolean held) {
   var m=model("17");
