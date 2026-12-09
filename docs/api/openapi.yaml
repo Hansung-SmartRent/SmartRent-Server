@@ -6820,6 +6820,11 @@ components:
           type: string
           example: 360도 영상 촬영
           nullable: true
+        spec:
+          type: string
+          description: 사양(화면 크기·무게·해상도 등). 등록하지 않았으면 null
+          example: 5.7K 360도 영상, 1800만 화소, 113g
+          nullable: true
         rentalType:
           type: string
           enum:
@@ -6955,6 +6960,12 @@ components:
         purpose:
           type: string
           example: 360도 영상 촬영
+          nullable: true
+        spec:
+          type: string
+          maxLength: 300
+          description: 사양(화면 크기·무게·해상도 등, 선택). 비우거나 공백만 보내면 null로 저장
+          example: 8K 360도 영상, 7200만 화소, 203g
           nullable: true
         rentalType:
           type: string

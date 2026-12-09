@@ -19,7 +19,7 @@ class SeedNameKeyTest {
 	}
 
 	private static SeedFixtures.Model model(String key, String name) {
-		return new SeedFixtures.Model(key, "SITE", null, key, "VR/AR/기타", name, null, null, null, "GENERAL", false,
+		return new SeedFixtures.Model(key, "SITE", null, key, "VR/AR/기타", name, null, null, null, null, "GENERAL", false,
 			null, null, true, "상상관", null, "09:00", "18:00", 60, null, List.of());
 	}
 }

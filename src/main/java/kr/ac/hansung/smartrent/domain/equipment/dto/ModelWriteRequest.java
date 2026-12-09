@@ -14,6 +14,7 @@ public record ModelWriteRequest(
 	@Size(max = 50) String manufacturer,
 	@Size(max = 4) String purchaseYear,
 	@Size(max = 200) String purpose,
+	@Size(max = 300) String spec,
 	@NotNull RentalType rentalType,
 	@NotNull Boolean multiDay,
 	@Positive Integer maxRentalDays,

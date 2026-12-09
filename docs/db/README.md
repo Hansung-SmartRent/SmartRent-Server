@@ -178,6 +178,7 @@ erDiagram
 | manufacturer | VARCHAR(50) | 선택 | 제조사(기획안 2장) |
 | purchase_year | VARCHAR(4) | 선택 | 구입 연도 |
 | purpose | VARCHAR(200) | 선택 | 활용 방안 |
+| spec | VARCHAR(300) | 선택 | 사양(화면 크기·무게·해상도 등). 관리자가 모델 추가·수정에서 적음. 상세 화면에 보여 주고 도우미가 등록된 사양으로 답할 때 씀. 비어 있으면 NULL |
 | rental_type | VARCHAR(10) | 필수 | `GENERAL`(일반) / `LONG_TERM`(장기, 6개월) |
 | multi_day | BOOLEAN | 필수 | 2일 이상 빌릴 수 있는 품목(기획안 4장) |
 | max_rental_days | INT | 선택 | 특수한 품목의 최대 대여 일수. 있으면 반납일(연장 포함) 한도가 다음 주 금요일이 아니라 대여 시작일 + 이 일수의 운영 종료 시각입니다. 비어 있으면 기본 규칙. 지금은 포터블 모니터(key `15`) 7일뿐(학교 사이트 원문, 기획안 4장) |
